@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSocialColors, type SocialPalette } from '@/constants/socialTheme';
 import type { ActivityPost } from '@/types/social';
+import { toggleLike, toggleSave } from '@/services/api/socialService';
 import {
   BookmarkIcon,
   CommentIcon,
@@ -182,7 +183,15 @@ export function ActivityPostCard({
           <TouchableOpacity
             style={[styles.action, hasGivenKudos && styles.actionActive]}
             activeOpacity={0.7}
-            onPress={() => setHasGivenKudos((current) => !current)}
+            onPress={async () => {
+              const next = !hasGivenKudos;
+              setHasGivenKudos(next);
+              try {
+                await toggleLike(post.id);
+              } catch {
+                setHasGivenKudos(!next);
+              }
+            }}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={hasGivenKudos ? 'Remover kudos' : 'Dar kudos'}
@@ -227,7 +236,15 @@ export function ActivityPostCard({
         <TouchableOpacity
           style={[styles.saveButton, isSaved && styles.saveButtonActive]}
           activeOpacity={0.7}
-          onPress={() => setIsSaved((current) => !current)}
+          onPress={async () => {
+            const next = !isSaved;
+            setIsSaved(next);
+            try {
+              await toggleSave(post.id);
+            } catch {
+              setIsSaved(!next);
+            }
+          }}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={isSaved ? 'Remover dos salvos' : 'Salvar atividade'}
