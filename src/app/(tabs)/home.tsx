@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -20,12 +20,53 @@ import {
 } from '@/constants/mockExplore';
 import { communityActivityPost } from '@/constants/mockSocial';
 import { mockProfile } from '@/constants/mockProfile';
+import { getFeed } from '@/services/api/socialService';
+import type { ActivityPost } from '@/types/social';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useExploreColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const [feedPost, setFeedPost] = useState<ActivityPost>(communityActivityPost);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const feed = await getFeed({ scope: 'all', limit: 1 });
+        const card = Array.isArray(feed) ? feed[0] : feed?.data?.[0] ?? feed?.[0];
+        if (!active || !card) return;
+        const mapped: ActivityPost = {
+          id: card.id,
+          author: {
+            name: card.author?.alias ?? communityActivityPost.author.name,
+            avatarUrl: card.author?.avatarUrl ?? communityActivityPost.author.avatarUrl,
+            verified: communityActivityPost.author.verified,
+          },
+          timeLabel: 'Hoje',
+          location: undefined,
+          title: card.content || communityActivityPost.title,
+          stats: card.activity
+            ? [
+                { id: 'distance', label: 'Distância', value: `${card.activity.distanceKm} km` },
+                { id: 'pace', label: 'Ritmo', value: card.activity.averagePaceFormatted || '' },
+              ]
+            : communityActivityPost.stats,
+          imageUrls: communityActivityPost.imageUrls,
+          kudos: { count: card.stats?.likes ?? 0, avatarUrls: [] },
+          comments: card.stats?.comments ?? 0,
+        };
+        setFeedPost(mapped);
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -73,7 +114,7 @@ export default function HomeScreen() {
 
         <View style={styles.feedSection}>
           <Text style={styles.feedTitle}>Feed da comunidade</Text>
-          <ActivityPostCard post={communityActivityPost} />
+          <ActivityPostCard post={feedPost} />
         </View>
       </ScrollView>
     </SafeAreaView>

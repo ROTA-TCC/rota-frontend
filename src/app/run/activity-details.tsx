@@ -104,13 +104,13 @@ export default function ActivityDetailsScreen() {
     setIsSaving(true);
 
     try {
-      await createRun(draft.run);
+      const created = await createRun(draft.run);
       const isRecord = await registerDistanceRecord(
         draft.run.distanceMeters
       );
 
       const activity: PublishedActivity = {
-        id: String(Date.now()),
+        id: created?.id ?? String(Date.now()),
         run: draft.run,
         sourceType: draft.sourceType,
         createdAt: draft.createdAt,

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -8,12 +8,47 @@ import { sportIcons } from '@/components/Record/icons';
 import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
 import { useTheme } from '@/providers/ThemeProvider';
 import { featuredSports, weeklyGoal } from '@/constants/mockRecord';
+import { getActivitiesSummary } from '@/services/api/activityService';
 
 export default function RecordScreen() {
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useRecordColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const [goalProgress, setGoalProgress] = useState(weeklyGoal.progress);
+  const [goalRemaining, setGoalRemaining] = useState(weeklyGoal.remaining);
+  const [sports, setSports] = useState(featuredSports);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const summary = await getActivitiesSummary();
+        if (!active || !summary) return;
+        if (summary.goal) {
+          setGoalProgress(summary.goal.progressPercent ?? weeklyGoal.progress);
+          setGoalRemaining(summary.goal.remainingWorkouts ?? weeklyGoal.remaining);
+        }
+        if (Array.isArray(summary.sports)) {
+          const mapped = summary.sports.map((sport: any) => {
+            const base = featuredSports.find((item) => item.id === sport.id) ?? featuredSports[0];
+            const last = sport.last;
+            const subtitle = last
+              ? `Última: ${last.day ?? ''} • ${last.distanceLabel ?? ''}`.trim()
+              : base.subtitle;
+            return { ...base, title: sport.name ?? base.title, subtitle };
+          });
+          if (mapped.length) setSports(mapped);
+        }
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleStart = (trackingType: string) => {
     router.push(`/run/active-run?type=${trackingType}`);
@@ -36,11 +71,11 @@ export default function RecordScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <GoalProgressWidget progress={weeklyGoal.progress} remaining={weeklyGoal.remaining} />
+        <GoalProgressWidget progress={goalProgress} remaining={goalRemaining} />
 
         <Text style={styles.sectionLabel}>Atividades</Text>
 
-        {featuredSports.map((sport) => (
+        {sports.map((sport) => (
           <SportCard
             key={sport.id}
             title={sport.title}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -6,6 +6,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
+import { getMe } from '@/services/api/profileService';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { SettingsProfileCard } from '@/components/settings/SettingsProfileCard';
@@ -31,6 +32,28 @@ export default function SettingsScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [notificationsPaused, setNotificationsPaused] = useState(true);
 
+  const [profileName, setProfileName] = useState<string>(mockProfile.name);
+  const [profileUsername, setProfileUsername] = useState<string>(mockProfile.username);
+  const [avatarUrl, setAvatarUrl] = useState<string>(mockProfile.avatarUrl);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const me = await getMe();
+        if (!active || !me) return;
+        setProfileName(me.profile?.fullName || me.user?.alias || mockProfile.name);
+        setProfileUsername(`@${me.user?.alias ?? mockProfile.username.replace('@', '')}`);
+        setAvatarUrl(me.profile?.avatarUrl || mockProfile.avatarUrl);
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const showComingSoon = (title: string) => {
     Alert.alert(title, 'Esta seção estará disponível em breve.');
   };
@@ -55,9 +78,9 @@ export default function SettingsScreen() {
       >
         <SettingsGroup>
           <SettingsProfileCard
-            name={mockProfile.name}
-            username={mockProfile.username}
-            avatarUrl={mockProfile.avatarUrl}
+            name={profileName}
+            username={profileUsername}
+            avatarUrl={avatarUrl}
             onPress={() => router.push('/edit-profile')}
           />
         </SettingsGroup>

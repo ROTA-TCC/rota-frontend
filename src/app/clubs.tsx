@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -19,6 +19,7 @@ import {
   type Club,
   type ClubFilter,
 } from '@/constants/mockClubs';
+import { listClubs } from '@/services/api/clubService';
 import {
   useLeaderboardsColors,
   type LeaderboardsPalette,
@@ -48,11 +49,40 @@ export default function ClubsScreen() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ClubFilter>('Todos');
   const [showAllClubs, setShowAllClubs] = useState(false);
+  const [clubs, setClubs] = useState<Club[]>(MOCK_CLUBS);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const list = await listClubs();
+        if (!active || !Array.isArray(list)) return;
+        const mapped: Club[] = list.map((club: any) => ({
+          id: club.id,
+          name: club.name,
+          image: club.coverUrl || club.logoUrl || MOCK_CLUBS[0].image,
+          tags: [],
+          locationLabel: club.location || '',
+          city: (club.location || '').split(',')[0]?.trim() || '',
+          members: club.members ?? 0,
+          verified: false,
+          terrain: 'Asfalto',
+          description: club.description || '',
+        }));
+        if (mapped.length) setClubs(mapped);
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const query = search.trim().toLowerCase();
 
   const filteredClubs = useMemo(() => {
-    return MOCK_CLUBS.filter((club) => {
+    return clubs.filter((club) => {
       if (activeFilter === 'Asfalto' && club.terrain !== 'Asfalto') return false;
       if (activeFilter === 'Trail / Montanha' && club.terrain !== 'Trail') return false;
       if (activeFilter === 'São Paulo' && club.city !== 'São Paulo') return false;
@@ -317,16 +347,16 @@ export default function ClubsScreen() {
             <>
               {renderSection(
                 'Destaques da Semana',
-                MOCK_CLUBS.filter((club) => club.featured),
+                clubs.filter((club) => (club as any).featured),
                 handleShowAll
               )}
               {renderSection(
                 'Populares em São Paulo',
-                MOCK_CLUBS.filter((club) => club.popular)
+                clubs.filter((club) => (club as any).popular)
               )}
               {renderSection(
                 'Recomendados para o seu pace',
-                MOCK_CLUBS.filter((club) => club.recommended)
+                clubs.filter((club) => (club as any).recommended)
               )}
             </>
           )}

@@ -36,6 +36,14 @@ export const register = async (data: RegisterDto): Promise<void> => {
   await api.post('/auth/register', data);
 };
 
+export const forgotPassword = async (email: string): Promise<void> => {
+  await api.post('/auth/password/forgot', { email });
+};
+
+export const resetPassword = async (token: string, password: string): Promise<void> => {
+  await api.post('/auth/password/reset', { token, password });
+};
+
 export const verifyTwoFactor = async (
   data: TwoFactorVerifyDto
 ): Promise<SessionPayload> => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -13,6 +13,7 @@ import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme'
 import { useTheme } from '@/providers/ThemeProvider';
 import { mockProfile } from '@/constants/mockProfile';
 import { profileActivityPost } from '@/constants/mockSocial';
+import { getMe } from '@/services/api/profileService';
 
 const FEED_POST = {
   author: mockProfile.name,
@@ -32,12 +33,39 @@ export default function ProfileScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [activeTab, setActiveTab] = useState<ProfileTab>('feed');
 
+  const [profileName, setProfileName] = useState<string>(mockProfile.name);
+  const [profileUsername, setProfileUsername] = useState<string>(mockProfile.username);
+  const [avatarUrl, setAvatarUrl] = useState<string>(mockProfile.avatarUrl);
+  const [followers, setFollowers] = useState<number>(mockProfile.followers);
+  const [following, setFollowing] = useState<number>(mockProfile.following);
+  const [experience, setExperience] = useState<number>(mockProfile.experience);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const me = await getMe();
+        if (!active || !me) return;
+        setProfileName(me.profile?.fullName || me.user?.alias || mockProfile.name);
+        setProfileUsername(`@${me.user?.alias ?? mockProfile.username.replace('@', '')}`);
+        setAvatarUrl(me.profile?.avatarUrl || mockProfile.avatarUrl);
+        setFollowers(me.stats?.followers ?? mockProfile.followers);
+        setFollowing(me.stats?.following ?? mockProfile.following);
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <ProfileTopBar
-        experience={mockProfile.experience}
+        experience={experience}
         onSettingsPress={() => router.push('/settings')}
       />
 
@@ -47,10 +75,10 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ProfileHeader
-          name={mockProfile.name}
-          avatarUrl={mockProfile.avatarUrl}
-          followers={mockProfile.followers}
-          following={mockProfile.following}
+          name={profileName}
+          avatarUrl={avatarUrl}
+          followers={followers}
+          following={following}
           verified
         />
 

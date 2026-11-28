@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LeaderboardPodium } from '@/components/leaderboards/LeaderboardPodium';
@@ -7,6 +7,8 @@ import { LeaderboardList } from '@/components/leaderboards/LeaderboardList';
 import { TopClubsList } from '@/components/leaderboards/TopClubCard';
 import { Confetti, ConfettiRef } from '@/components/leaderboards/Confetti';
 import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/leaderboardsTheme';
+import { getRanking, getRankingMe } from '@/services/api/rankingService';
+import { listClubs } from '@/services/api/clubService';
 
 const bestRunners = [
   { name: 'Ana Silva', points: 99, rank: 4, direction: 'up', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80' },
@@ -26,6 +28,48 @@ export default function LeaderboardsScreen() {
   const colors = useLeaderboardsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const [myRank, setMyRank] = useState(8);
+  const [bestRunners, setBestRunners] = useState([
+    { name: 'Ana Silva', points: 99, rank: 4, direction: 'up' as const, image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80' },
+  ]);
+  const [topClubs, setTopClubs] = useState([
+    { name: 'Elite Run Club', members: 1223 },
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [ranking, me, clubs] = await Promise.all([
+          getRanking({ limit: 10, offset: 0 }),
+          getRankingMe(),
+          listClubs(5, 0),
+        ]);
+        if (!active) return;
+        if (me?.me?.rank) setMyRank(me.me.rank);
+        if (Array.isArray(ranking?.members)) {
+          setBestRunners(
+            ranking.members.map((m: any) => ({
+              name: m.alias,
+              points: m.points,
+              rank: m.rank,
+              direction: 'up' as const,
+              image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
+            })),
+          );
+        }
+        if (Array.isArray(clubs)) {
+          setTopClubs(clubs.map((c: any) => ({ name: c.name, members: c.members ?? 0 })));
+        }
+      } catch {
+        // keep fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleTriggerConfetti = () => {
     confettiRef.current?.fire();
   };
@@ -34,7 +78,7 @@ export default function LeaderboardsScreen() {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <LeaderboardPodium onTriggerConfetti={handleTriggerConfetti} />
-        <RankCard rank={8} />
+        <RankCard rank={myRank} />
         <LeaderboardList
           title="Melhores Corredores"
           items={bestRunners}

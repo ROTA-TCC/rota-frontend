@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -20,6 +20,8 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
+import { getMe, updateProfile, deleteAccount } from '@/services/api/profileService';
+import { ApiError } from '@/services/api/interceptors';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { CameraIcon } from '@/components/settings/icons';
 
@@ -152,6 +154,28 @@ export default function EditProfileScreen() {
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [focusedField, setFocusedField] = useState<FieldId | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const me = await getMe();
+        if (!active || !me) return;
+        setValues({
+          fullName: me.profile?.fullName || me.user?.alias || mockProfile.name,
+          phone: me.profile?.phone || '',
+          email: me.user?.email || '',
+          username: `@${me.user?.alias ?? ''}`,
+        });
+      } catch {
+        // keep mock fallback
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateField = (field: FieldId, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -188,14 +212,30 @@ export default function EditProfileScreen() {
   const focusField = (field: FieldId) => setFocusedField(field);
   const blurField = () => setFocusedField(null);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) {
       return;
     }
 
-    Alert.alert('Perfil atualizado', 'Suas informações foram atualizadas com sucesso.', [
-      { text: 'OK', onPress: () => router.back() },
-    ]);
+    setSaving(true);
+    try {
+      await updateProfile({
+        fullName: values.fullName.trim(),
+        phone: values.phone.replace(/\D/g, '') ? values.phone : undefined,
+        alias: values.username.trim().replace(/^@/, ''),
+      } as any);
+      Alert.alert('Perfil atualizado', 'Suas informações foram atualizadas com sucesso.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        Alert.alert('Erro', error.message);
+      } else {
+        Alert.alert('Erro', 'Não foi possível atualizar o perfil.');
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAvatarPress = () => {
@@ -211,7 +251,12 @@ export default function EditProfileScreen() {
         {
           text: 'Excluir conta',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
+            try {
+              await deleteAccount();
+            } catch {
+              // ignore
+            }
             void logout();
           },
         },

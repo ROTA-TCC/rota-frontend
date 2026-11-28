@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AuthScreen, AuthFooterLink } from '@/components/auth/AuthScreen';
 import { AuthInput } from '@/components/auth/AuthInput';
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
+import { forgotPassword } from '@/services/api/authService';
+import { ApiError } from '@/services/api/interceptors';
 import {
   hasErrors,
   validateForgotPasswordForm,
@@ -19,6 +21,7 @@ export default function ForgotPasswordScreen() {
 
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<AuthFormErrors>({});
+  const [loading, setLoading] = useState(false);
 
   const goToLogin = () => {
     if (router.canDismiss()) {
@@ -35,16 +38,29 @@ export default function ForgotPasswordScreen() {
     goToLogin();
   };
 
-  const handleSendCode = () => {
+  const handleSendCode = async () => {
     const validationErrors = validateForgotPasswordForm({ email });
     setErrors(validationErrors);
 
     if (hasErrors(validationErrors)) return;
 
-    router.push({
-      pathname: '/(auth)/verify-code',
-      params: { email: email.trim().toLowerCase() },
-    });
+    setLoading(true);
+    try {
+      await forgotPassword(email.trim().toLowerCase());
+      Alert.alert(
+        'E-mail enviado',
+        'Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.',
+        [{ text: 'OK', onPress: () => router.replace('/(auth)/login') }],
+      );
+    } catch (error) {
+      if (error instanceof ApiError) {
+        Alert.alert('Erro', error.message);
+      } else {
+        Alert.alert('Erro', 'Não foi possível enviar o e-mail. Tente novamente.');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -84,7 +100,7 @@ export default function ForgotPasswordScreen() {
           onSubmitEditing={handleSendCode}
         />
 
-        <AuthSubmitButton label="Enviar código" onPress={handleSendCode} />
+        <AuthSubmitButton label="Enviar código" onPress={handleSendCode} loading={loading} />
       </View>
     </AuthScreen>
   );

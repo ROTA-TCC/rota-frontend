@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AuthScreen, AuthFooterLink } from '@/components/auth/AuthScreen';
 import { AuthInput } from '@/components/auth/AuthInput';
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
+import { resetPassword } from '@/services/api/authService';
+import { ApiError } from '@/services/api/interceptors';
 import {
   getPasswordRequirements,
   hasErrors,
@@ -16,12 +18,16 @@ import {
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ token?: string }>();
   const theme = useAuthTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+
+  const token = typeof params.token === 'string' ? params.token : '';
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<AuthFormErrors>({});
+  const [loading, setLoading] = useState(false);
 
   const requirements = getPasswordRequirements(password);
 
@@ -49,18 +55,35 @@ export default function ResetPasswordScreen() {
     goToLogin();
   };
 
-  const handleResetPassword = () => {
+  const handleResetPassword = async () => {
     const validationErrors = validateResetPasswordForm({ password, confirmPassword });
     setErrors(validationErrors);
 
     if (hasErrors(validationErrors)) return;
 
-    Alert.alert(
-      'Senha redefinida',
-      'Sua nova senha foi criada com sucesso. Faça login para continuar.',
-      [{ text: 'Fazer login', onPress: goToLogin }],
-      { cancelable: false }
-    );
+    if (!token) {
+      Alert.alert('Link inválido', 'Token de redefinição não encontrado. Solicite um novo link.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await resetPassword(token, password);
+      Alert.alert(
+        'Senha redefinida',
+        'Sua nova senha foi criada com sucesso. Faça login para continuar.',
+        [{ text: 'Fazer login', onPress: goToLogin }],
+        { cancelable: false }
+      );
+    } catch (error) {
+      if (error instanceof ApiError) {
+        Alert.alert('Erro', error.message);
+      } else {
+        Alert.alert('Erro', 'Não foi possível redefinir a senha. Tente novamente.');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -139,7 +162,7 @@ export default function ResetPasswordScreen() {
           onSubmitEditing={handleResetPassword}
         />
 
-        <AuthSubmitButton label="Redefinir senha" onPress={handleResetPassword} />
+        <AuthSubmitButton label="Redefinir senha" onPress={handleResetPassword} loading={loading} />
       </View>
     </AuthScreen>
   );
