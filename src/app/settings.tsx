@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
-import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
@@ -32,9 +31,9 @@ export default function SettingsScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [notificationsPaused, setNotificationsPaused] = useState(true);
 
-  const [profileName, setProfileName] = useState<string>(mockProfile.name);
-  const [profileUsername, setProfileUsername] = useState<string>(mockProfile.username);
-  const [avatarUrl, setAvatarUrl] = useState<string>(mockProfile.avatarUrl);
+  const [profileName, setProfileName] = useState<string>('');
+  const [profileUsername, setProfileUsername] = useState<string>('');
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
 
   useEffect(() => {
     let active = true;
@@ -42,9 +41,9 @@ export default function SettingsScreen() {
       try {
         const me = await getMe();
         if (!active || !me) return;
-        setProfileName(me.profile?.fullName || me.user?.alias || mockProfile.name);
-        setProfileUsername(`@${me.user?.alias ?? mockProfile.username.replace('@', '')}`);
-        setAvatarUrl(resolveAvatarUrl(me.profile?.avatarUrl) || mockProfile.avatarUrl);
+        setProfileName(me.profile?.fullName || me.user?.alias || '');
+        setProfileUsername(`@${me.user?.alias ?? ''}`);
+        setAvatarUrl(resolveAvatarUrl(me.profile?.avatarUrl) || '');
       } catch {
         // keep mock fallback
       }

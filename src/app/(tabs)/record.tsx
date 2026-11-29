@@ -7,8 +7,8 @@ import { SportCard } from '@/components/Record/SportCard';
 import { sportIcons } from '@/components/Record/icons';
 import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
 import { useTheme } from '@/providers/ThemeProvider';
-import { featuredSports, weeklyGoal } from '@/constants/mockRecord';
 import { getActivitiesSummary } from '@/services/api/activityService';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function RecordScreen() {
   const router = useRouter();
@@ -16,9 +16,10 @@ export default function RecordScreen() {
   const colors = useRecordColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const [goalProgress, setGoalProgress] = useState(weeklyGoal.progress);
-  const [goalRemaining, setGoalRemaining] = useState(weeklyGoal.remaining);
-  const [sports, setSports] = useState(featuredSports);
+  const [loading, setLoading] = useState(true);
+  const [goalProgress, setGoalProgress] = useState(0);
+  const [goalRemaining, setGoalRemaining] = useState(0);
+  const [sports, setSports] = useState<any[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -27,22 +28,23 @@ export default function RecordScreen() {
         const summary = await getActivitiesSummary();
         if (!active || !summary) return;
         if (summary.goal) {
-          setGoalProgress(summary.goal.progressPercent ?? weeklyGoal.progress);
-          setGoalRemaining(summary.goal.remainingWorkouts ?? weeklyGoal.remaining);
+          setGoalProgress(summary.goal.progressPercent ?? 0);
+          setGoalRemaining(summary.goal.remainingWorkouts ?? 0);
         }
         if (Array.isArray(summary.sports)) {
           const mapped = summary.sports.map((sport: any) => {
-            const base = featuredSports.find((item) => item.id === sport.id) ?? featuredSports[0];
             const last = sport.last;
             const subtitle = last
               ? `Última: ${last.day ?? ''} • ${last.distanceLabel ?? ''}`.trim()
-              : base.subtitle;
-            return { ...base, title: sport.name ?? base.title, subtitle };
+              : 'Sem atividades recentes';
+            return { id: sport.id, title: sport.name, subtitle, icon: null };
           });
           if (mapped.length) setSports(mapped);
         }
       } catch {
-        // keep mock fallback
+        // ignore
+      } finally {
+        if (active) setLoading(false);
       }
     })();
     return () => {
@@ -71,17 +73,26 @@ export default function RecordScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <GoalProgressWidget progress={goalProgress} remaining={goalRemaining} />
+        {loading ? (
+          <>
+            <Skeleton height={80} borderRadius={16} />
+            <Skeleton height={20} width={120} />
+            <Skeleton height={60} borderRadius={12} />
+            <Skeleton height={60} borderRadius={12} />
+          </>
+        ) : (
+          <>
+            <GoalProgressWidget progress={goalProgress} remaining={goalRemaining} />
 
-        <Text style={styles.sectionLabel}>Atividades</Text>
+            <Text style={styles.sectionLabel}>Atividades</Text>
 
-        {sports.map((sport) => (
+            {sports.map((sport: any) => (
           <SportCard
             key={sport.id}
             title={sport.title}
             subtitle={sport.subtitle}
-            icon={sportIcons[sport.id]}
-            onStart={() => handleStart(sport.trackingType)}
+            icon={sportIcons.running}
+            onStart={() => handleStart(sport.trackingType ?? 'normal')}
           />
         ))}
 
@@ -93,6 +104,8 @@ export default function RecordScreen() {
         >
           <Text style={styles.moreButtonText}>Mais esportes</Text>
         </Pressable>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

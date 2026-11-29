@@ -18,7 +18,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
-import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
 import { getMe, updateProfile, deleteAccount, uploadAvatar, resolveAvatarUrl } from '@/services/api/profileService';
 import { ApiError } from '@/services/api/interceptors';
@@ -148,10 +147,10 @@ export default function EditProfileScreen() {
   const usernameRef = useRef<TextInputInstance>(null);
 
   const [values, setValues] = useState<FormValues>({
-    fullName: mockProfile.name,
-    phone: '(11) 99999-0000',
-    email: 'seuemail@email.com',
-    username: mockProfile.username,
+    fullName: '',
+    phone: '',
+    email: '',
+    username: '',
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [focusedField, setFocusedField] = useState<FieldId | null>(null);
@@ -166,7 +165,7 @@ export default function EditProfileScreen() {
         const me = await getMe();
         if (!active || !me) return;
         setValues({
-          fullName: me.profile?.fullName || me.user?.alias || mockProfile.name,
+          fullName: me.profile?.fullName || me.user?.alias || '',
           phone: me.profile?.phone || '',
           email: me.user?.email || '',
           username: `@${me.user?.alias ?? ''}`,
@@ -311,7 +310,7 @@ export default function EditProfileScreen() {
           <View style={styles.avatarSection}>
             <View style={styles.avatarWrapper}>
               <Image
-                source={{ uri: avatarUrl || mockProfile.avatarUrl }}
+                source={avatarUrl ? { uri: avatarUrl } : undefined}
                 style={styles.avatarImage}
                 resizeMode="cover"
                 accessibilityLabel="Foto de perfil"

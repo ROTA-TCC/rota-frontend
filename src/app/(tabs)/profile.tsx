@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ProfileTopBar } from '@/components/profile/ProfileTopBar';
@@ -90,7 +91,9 @@ export default function ProfileScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={colors.textPrimary} />
+            <Skeleton height={16} width="60%" />
+            <Skeleton height={16} width="40%" />
+            <Skeleton height={100} borderRadius={12} />
           </View>
         ) : error ? (
           <View style={styles.center}>

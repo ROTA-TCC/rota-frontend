@@ -9,6 +9,7 @@ import { Confetti, ConfettiRef } from '@/components/leaderboards/Confetti';
 import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/leaderboardsTheme';
 import { getRanking, getRankingMe } from '@/services/api/rankingService';
 import { listClubs } from '@/services/api/clubService';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function LeaderboardsScreen() {
   const router = useRouter();
@@ -65,8 +66,10 @@ export default function LeaderboardsScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={colors.accent} />
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', gap: 12 }]}>
+        <Skeleton height={120} borderRadius={24} />
+        <Skeleton height={60} borderRadius={12} />
+        <Skeleton height={60} borderRadius={12} />
       </View>
     );
   }

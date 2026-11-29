@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 import { ExploreHeader } from '@/components/explore/ExploreHeader';
 import { NearbyPeople } from '@/components/explore/NearbyPeople';
@@ -25,7 +26,7 @@ import { HeartIcon } from '@/components/explore/icons';
 import { ActivityPostCard } from '@/components/social/ActivityPostCard';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
 import { useTheme } from '@/providers/ThemeProvider';
-import { nearbyPeople } from '@/constants/mockExplore';
+// nearby people now comes from backend (empty until endpoint exists)
 import { getFeed, createPost } from '@/services/api/socialService';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { getDailySummary } from '@/services/api/activityService';
@@ -132,7 +133,7 @@ export default function HomeScreen() {
           onAvatarPress={() => router.navigate('/(tabs)/profile')}
         />
 
-        <NearbyPeople people={nearbyPeople} />
+        <NearbyPeople people={[]} />
 
         <GoalBanner goal="5 km" />
 
@@ -166,7 +167,9 @@ export default function HomeScreen() {
           <Text style={styles.feedTitle}>Feed da comunidade</Text>
           {loading ? (
             <View style={styles.center}>
-              <ActivityIndicator color={colors.accentPrimary} />
+              <Skeleton height={12} />
+              <Skeleton height={12} width="80%" />
+              <Skeleton height={12} width="60%" />
             </View>
           ) : error ? (
             <View style={styles.center}>

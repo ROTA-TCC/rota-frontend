@@ -15,11 +15,11 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  MOCK_CLUBS,
   type Club,
   type ClubFilter,
 } from '@/constants/mockClubs';
 import { listClubs } from '@/services/api/clubService';
+import { Skeleton } from '@/components/ui/Skeleton';
 import {
   useLeaderboardsColors,
   type LeaderboardsPalette,
@@ -49,7 +49,8 @@ export default function ClubsScreen() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ClubFilter>('Todos');
   const [showAllClubs, setShowAllClubs] = useState(false);
-  const [clubs, setClubs] = useState<Club[]>(MOCK_CLUBS);
+  const [loading, setLoading] = useState(true);
+  const [clubs, setClubs] = useState<Club[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -60,7 +61,7 @@ export default function ClubsScreen() {
         const mapped: Club[] = list.map((club: any) => ({
           id: club.id,
           name: club.name,
-          image: club.coverUrl || club.logoUrl || MOCK_CLUBS[0].image,
+          image: club.coverUrl || club.logoUrl || '',
           tags: [],
           locationLabel: club.location || '',
           city: (club.location || '').split(',')[0]?.trim() || '',
@@ -71,7 +72,9 @@ export default function ClubsScreen() {
         }));
         if (mapped.length) setClubs(mapped);
       } catch {
-        // keep mock fallback
+        // ignore
+      } finally {
+        if (active) setLoading(false);
       }
     })();
     return () => {
