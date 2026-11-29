@@ -11,7 +11,7 @@ import { ActivityPostCard } from '@/components/social/ActivityPostCard';
 import { ChallengeIcon, MedalIcon } from '@/components/profile/icons';
 import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme';
 import { useTheme } from '@/providers/ThemeProvider';
-import { getMe } from '@/services/api/profileService';
+import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { listProfilePosts } from '@/services/api/socialService';
 import type { ActivityPost } from '@/types/social';
 
@@ -57,7 +57,7 @@ export default function ProfileScreen() {
         if (!active) return;
         setName(me?.profile?.fullName || me?.user?.alias || '');
         setUsername(`@${me?.user?.alias ?? ''}`);
-        setAvatarUrl(me?.profile?.avatarUrl ?? null);
+        setAvatarUrl(resolveAvatarUrl(me?.profile?.avatarUrl));
         setFollowers(me?.stats?.followers ?? 0);
         setFollowing(me?.stats?.following ?? 0);
 

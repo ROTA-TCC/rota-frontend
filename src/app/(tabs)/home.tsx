@@ -33,7 +33,7 @@ import {
   stepsHighlightIndex,
 } from '@/constants/mockExplore';
 import { getFeed, createPost } from '@/services/api/socialService';
-import { getMe } from '@/services/api/profileService';
+import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import type { ActivityPost } from '@/types/social';
 
 const mapFeedCard = (card: any): ActivityPost => ({
@@ -79,7 +79,7 @@ export default function HomeScreen() {
       const [feed, me] = await Promise.all([getFeed({ scope: 'all', limit: 20 }), getMe()]);
       const cards = Array.isArray(feed) ? feed : feed?.data ?? feed?.items ?? [];
       setPosts((cards || []).map(mapFeedCard));
-      setAvatarUrl(me?.profile?.avatarUrl ?? undefined);
+      setAvatarUrl(resolveAvatarUrl(me?.profile?.avatarUrl) ?? undefined);
     } catch (e: any) {
       setError(e?.message ?? 'Não foi possível carregar o feed.');
     } finally {

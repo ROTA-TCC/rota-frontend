@@ -20,7 +20,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
-import { getMe, updateProfile, deleteAccount, uploadAvatar } from '@/services/api/profileService';
+import { getMe, updateProfile, deleteAccount, uploadAvatar, resolveAvatarUrl } from '@/services/api/profileService';
 import { ApiError } from '@/services/api/interceptors';
 import * as ImagePicker from 'expo-image-picker';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
@@ -171,7 +171,7 @@ export default function EditProfileScreen() {
           email: me.user?.email || '',
           username: `@${me.user?.alias ?? ''}`,
         });
-        setAvatarUrl(me.profile?.avatarUrl || null);
+        setAvatarUrl(resolveAvatarUrl(me.profile?.avatarUrl));
       } catch {
         // keep mock fallback
       }
@@ -197,7 +197,7 @@ export default function EditProfileScreen() {
       nextErrors.fullName = 'Informe seu nome completo.';
     }
 
-    if (phoneDigits.length < 10) {
+    if (phoneDigits.length > 0 && phoneDigits.length < 10) {
       nextErrors.phone = 'Informe um telefone válido.';
     }
 
@@ -223,9 +223,10 @@ export default function EditProfileScreen() {
 
     setSaving(true);
     try {
+      const phoneDigits = values.phone.replace(/\D/g, '');
       await updateProfile({
         fullName: values.fullName.trim(),
-        phone: values.phone.replace(/\D/g, '') ? values.phone : undefined,
+        phone: phoneDigits ? values.phone : undefined,
         alias: values.username.trim().replace(/^@/, ''),
       } as any);
       Alert.alert('Perfil atualizado', 'Suas informações foram atualizadas com sucesso.', [
@@ -259,7 +260,7 @@ export default function EditProfileScreen() {
 
       setUploadingAvatar(true);
       const uploaded = await uploadAvatar(result.assets[0].uri);
-      setAvatarUrl(uploaded.avatarUrl);
+      setAvatarUrl(resolveAvatarUrl(uploaded.avatarUrl));
       Alert.alert('Foto atualizada', 'Sua foto de perfil foi atualizada.');
     } catch (error) {
       if (error instanceof ApiError) Alert.alert('Erro', error.message);

@@ -6,7 +6,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
-import { getMe } from '@/services/api/profileService';
+import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { SettingsProfileCard } from '@/components/settings/SettingsProfileCard';
@@ -44,7 +44,7 @@ export default function SettingsScreen() {
         if (!active || !me) return;
         setProfileName(me.profile?.fullName || me.user?.alias || mockProfile.name);
         setProfileUsername(`@${me.user?.alias ?? mockProfile.username.replace('@', '')}`);
-        setAvatarUrl(me.profile?.avatarUrl || mockProfile.avatarUrl);
+        setAvatarUrl(resolveAvatarUrl(me.profile?.avatarUrl) || mockProfile.avatarUrl);
       } catch {
         // keep mock fallback
       }
