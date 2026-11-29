@@ -20,8 +20,9 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { mockProfile } from '@/constants/mockProfile';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
-import { getMe, updateProfile, deleteAccount } from '@/services/api/profileService';
+import { getMe, updateProfile, deleteAccount, uploadAvatar } from '@/services/api/profileService';
 import { ApiError } from '@/services/api/interceptors';
+import * as ImagePicker from 'expo-image-picker';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { CameraIcon } from '@/components/settings/icons';
 
@@ -155,6 +156,8 @@ export default function EditProfileScreen() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [focusedField, setFocusedField] = useState<FieldId | null>(null);
   const [saving, setSaving] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -168,6 +171,7 @@ export default function EditProfileScreen() {
           email: me.user?.email || '',
           username: `@${me.user?.alias ?? ''}`,
         });
+        setAvatarUrl(me.profile?.avatarUrl || null);
       } catch {
         // keep mock fallback
       }
@@ -238,8 +242,31 @@ export default function EditProfileScreen() {
     }
   };
 
-  const handleAvatarPress = () => {
-    Alert.alert('Foto de perfil', 'A escolha de uma nova foto estará disponível em breve.');
+  const handleAvatarPress = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permissão', 'Permita acesso à galeria para trocar a foto.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+
+      setUploadingAvatar(true);
+      const uploaded = await uploadAvatar(result.assets[0].uri);
+      setAvatarUrl(uploaded.avatarUrl);
+      Alert.alert('Foto atualizada', 'Sua foto de perfil foi atualizada.');
+    } catch (error) {
+      if (error instanceof ApiError) Alert.alert('Erro', error.message);
+      else Alert.alert('Erro', 'Não foi possível enviar a foto.');
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -283,7 +310,7 @@ export default function EditProfileScreen() {
           <View style={styles.avatarSection}>
             <View style={styles.avatarWrapper}>
               <Image
-                source={{ uri: mockProfile.avatarUrl }}
+                source={{ uri: avatarUrl || mockProfile.avatarUrl }}
                 style={styles.avatarImage}
                 resizeMode="cover"
                 accessibilityLabel="Foto de perfil"

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, ScrollView, View } from 'react-native';
+import { StyleSheet, ScrollView, View, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LeaderboardPodium } from '@/components/leaderboards/LeaderboardPodium';
 import { RankCard } from '@/components/leaderboards/RankCard';
@@ -10,31 +10,17 @@ import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/lea
 import { getRanking, getRankingMe } from '@/services/api/rankingService';
 import { listClubs } from '@/services/api/clubService';
 
-const bestRunners = [
-  { name: 'Ana Silva', points: 99, rank: 4, direction: 'up', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Lucas Oliveira', points: 85, rank: 5, direction: 'down', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&auto=format&fit=crop&q=80', greenBg: true },
-  { name: 'Beatriz Santos', points: 84, rank: 6, direction: 'up', image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80' },
-];
-
-const topClubs = [
-  { name: 'Elite Run Club', members: 1223 },
-  { name: 'Sociedade dos Velocistas', members: 950 },
-  { name: 'Academia de Maratonistas', members: 820 },
-];
-
 export default function LeaderboardsScreen() {
   const router = useRouter();
   const confettiRef = useRef<ConfettiRef>(null);
   const colors = useLeaderboardsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const [myRank, setMyRank] = useState(8);
-  const [bestRunners, setBestRunners] = useState([
-    { name: 'Ana Silva', points: 99, rank: 4, direction: 'up' as const, image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80' },
-  ]);
-  const [topClubs, setTopClubs] = useState([
-    { name: 'Elite Run Club', members: 1223 },
-  ]);
+  const [loading, setLoading] = useState(true);
+  const [myRank, setMyRank] = useState(0);
+  const [top3, setTop3] = useState<{ rank: number; name: string; points: number; image?: string }[]>([]);
+  const [bestRunners, setBestRunners] = useState<{ name: string; points: number; rank: number; direction: 'up'; image: string }[]>([]);
+  const [topClubs, setTopClubs] = useState<{ name: string; members: number }[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -46,39 +32,50 @@ export default function LeaderboardsScreen() {
           listClubs(5, 0),
         ]);
         if (!active) return;
+        const members = Array.isArray(ranking?.members) ? ranking.members : [];
+        setTop3(
+          members.slice(0, 3).map((m: any) => ({
+            rank: m.rank,
+            name: m.alias,
+            points: m.points,
+            image: m.avatarUrl || undefined,
+          })),
+        );
+        setBestRunners(
+          members.map((m: any) => ({
+            name: m.alias,
+            points: m.points,
+            rank: m.rank,
+            direction: 'up' as const,
+            image: m.avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
+          })),
+        );
         if (me?.me?.rank) setMyRank(me.me.rank);
-        if (Array.isArray(ranking?.members)) {
-          setBestRunners(
-            ranking.members.map((m: any) => ({
-              name: m.alias,
-              points: m.points,
-              rank: m.rank,
-              direction: 'up' as const,
-              image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-            })),
-          );
-        }
         if (Array.isArray(clubs)) {
           setTopClubs(clubs.map((c: any) => ({ name: c.name, members: c.members ?? 0 })));
         }
       } catch {
-        // keep fallback
+        // keep empty
+      } finally {
+        if (active) setLoading(false);
       }
     })();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
-  const handleTriggerConfetti = () => {
-    confettiRef.current?.fire();
-  };
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <LeaderboardPodium onTriggerConfetti={handleTriggerConfetti} />
-        <RankCard rank={myRank} />
+        <LeaderboardPodium onTriggerConfetti={() => confettiRef.current?.fire()} top3={top3} />
+        <RankCard rank={myRank || 0} />
         <LeaderboardList
           title="Melhores Corredores"
           items={bestRunners}

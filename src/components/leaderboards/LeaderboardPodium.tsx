@@ -5,39 +5,45 @@ import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/lea
 
 type LeaderboardPodiumProps = {
   onTriggerConfetti?: () => void;
+  top3?: { rank: number; name: string; points: number; image?: string }[];
 };
 
-export const LeaderboardPodium = ({ onTriggerConfetti }: LeaderboardPodiumProps) => {
+const DEFAULT_IMG = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80';
+
+export const LeaderboardPodium = ({ onTriggerConfetti, top3 }: LeaderboardPodiumProps) => {
   const colors = useLeaderboardsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const first = top3?.find((t) => t.rank === 1) ?? top3?.[0];
+  const second = top3?.find((t) => t.rank === 2) ?? top3?.[1];
+  const third = top3?.find((t) => t.rank === 3) ?? top3?.[2];
 
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Classificações</Text>
-      <Text style={styles.subtitle}>Novembro 2023</Text>
 
       <View style={styles.podiumContainer}>
         <PodiumCol
           rank={2}
-          name="Carlos Mendes"
-          points="125 pt"
-          image="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=100&auto=format&fit=crop&q=80"
+          name={second?.name ?? '-'}
+          points={`${second?.points ?? 0} pt`}
+          image={second?.image ?? DEFAULT_IMG}
           styles={styles}
         />
         <PodiumCol
           rank={1}
-          name="Camila Souza"
-          points="250 pt"
-          image="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80"
+          name={first?.name ?? '-'}
+          points={`${first?.points ?? 0} pt`}
+          image={first?.image ?? DEFAULT_IMG}
           isFirst
           onPress={onTriggerConfetti}
           styles={styles}
         />
         <PodiumCol
           rank={3}
-          name="Ricardo Alves"
-          points="100 pt"
-          image="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80"
+          name={third?.name ?? '-'}
+          points={`${third?.points ?? 0} pt`}
+          image={third?.image ?? DEFAULT_IMG}
           styles={styles}
         />
       </View>
