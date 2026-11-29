@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,7 +19,7 @@ import {
   type Club,
   type ClubFilter,
 } from '@/constants/mockClubs';
-import { listClubs } from '@/services/api/clubService';
+import { listClubs, createClub } from '@/services/api/clubService';
 import { Skeleton } from '@/components/ui/Skeleton';
 import {
   useLeaderboardsColors,
@@ -112,12 +113,58 @@ export default function ClubsScreen() {
     router.replace('/(tabs)/leaderboards');
   };
 
+  const [createVisible, setCreateVisible] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [newLocation, setNewLocation] = useState('');
+  const [newChallengeTitle, setNewChallengeTitle] = useState('');
+  const [newChallengeTarget, setNewChallengeTarget] = useState('');
+
   const handleCreateClub = () => {
-    Alert.alert(
-      'Criar clube',
-      'A criação de clubes estará disponível em breve no Rota.',
-      [{ text: 'Entendi' }]
-    );
+    setNewName('');
+    setNewDescription('');
+    setNewLocation('');
+    setNewChallengeTitle('');
+    setNewChallengeTarget('');
+    setCreateVisible(true);
+  };
+
+  const handleCreateSubmit = async () => {
+    if (!newName.trim()) {
+      Alert.alert('Erro', 'Informe o nome do clube.');
+      return;
+    }
+    setCreating(true);
+    try {
+      await createClub({
+        name: newName.trim(),
+        description: newDescription.trim() || undefined,
+        location: newLocation.trim() || undefined,
+        challengeTitle: newChallengeTitle.trim() || undefined,
+        challengeTargetKm: newChallengeTarget ? Number(newChallengeTarget) : undefined,
+      });
+      setCreateVisible(false);
+      // refresh list
+      const list = await listClubs(20, 0);
+      const mapped: Club[] = (Array.isArray(list) ? list : list?.data ?? []).map((club: any) => ({
+        id: club.id,
+        name: club.name,
+        image: club.coverUrl || club.logoUrl || '',
+        tags: [],
+        locationLabel: club.location || '',
+        city: (club.location || '').split(',')[0]?.trim() || '',
+        members: club.members ?? 0,
+        verified: false,
+        terrain: 'Asfalto',
+        description: club.description || '',
+      }));
+      if (mapped.length) setClubs(mapped);
+    } catch (e: any) {
+      Alert.alert('Erro', e?.message ?? 'Não foi possível criar o clube.');
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleShowAll = () => {
@@ -364,6 +411,27 @@ export default function ClubsScreen() {
             </>
           )}
       </ScrollView>
+
+      <Modal visible={createVisible} animationType="slide" transparent onRequestClose={() => setCreateVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Criar clube</Text>
+            <TextInput style={styles.modalInput} placeholder="Nome do clube" value={newName} onChangeText={setNewName} />
+            <TextInput style={styles.modalInput} placeholder="Descrição" value={newDescription} onChangeText={setNewDescription} multiline />
+            <TextInput style={styles.modalInput} placeholder="Localização" value={newLocation} onChangeText={setNewLocation} />
+            <TextInput style={styles.modalInput} placeholder="Título do desafio" value={newChallengeTitle} onChangeText={setNewChallengeTitle} />
+            <TextInput style={styles.modalInput} placeholder="Meta (km)" value={newChallengeTarget} onChangeText={setNewChallengeTarget} keyboardType="numeric" />
+            <View style={styles.modalActions}>
+              <Pressable style={styles.modalCancel} onPress={() => setCreateVisible(false)}>
+                <Text style={styles.modalCancelText}>Cancelar</Text>
+              </Pressable>
+              <Pressable style={[styles.modalSubmit, creating && styles.modalSubmitDisabled]} onPress={handleCreateSubmit} disabled={creating}>
+                <Text style={styles.modalSubmitText}>{creating ? 'Criando...' : 'Criar'}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -374,6 +442,16 @@ const createStyles = (colors: LeaderboardsPalette) =>
       flex: 1,
       backgroundColor: colors.background,
     },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+    modalCard: { backgroundColor: '#fff', padding: 20, borderTopLeftRadius: 16, borderTopRightRadius: 16, gap: 12 },
+    modalTitle: { fontSize: 16, fontWeight: '700' },
+    modalInput: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12 },
+    modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12 },
+    modalCancel: { paddingHorizontal: 16, paddingVertical: 10 },
+    modalCancelText: { color: '#666' },
+    modalSubmit: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, backgroundColor: colors.accent },
+    modalSubmitDisabled: { opacity: 0.6 },
+    modalSubmitText: { color: '#fff', fontWeight: '600' },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
