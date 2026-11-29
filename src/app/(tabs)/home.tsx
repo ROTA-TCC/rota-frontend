@@ -25,15 +25,10 @@ import { HeartIcon } from '@/components/explore/icons';
 import { ActivityPostCard } from '@/components/social/ActivityPostCard';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
 import { useTheme } from '@/providers/ThemeProvider';
-import {
-  dailySteps,
-  exploreMetrics,
-  nearbyPeople,
-  stepsByHour,
-  stepsHighlightIndex,
-} from '@/constants/mockExplore';
+import { nearbyPeople } from '@/constants/mockExplore';
 import { getFeed, createPost } from '@/services/api/socialService';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
+import { getDailySummary } from '@/services/api/activityService';
 import type { ActivityPost } from '@/types/social';
 
 const mapFeedCard = (card: any): ActivityPost => ({
@@ -68,6 +63,7 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<ActivityPost[]>([]);
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
+  const [daily, setDaily] = useState<{ steps: number; calories: number; averageHeartRate: number | null }>({ steps: 0, calories: 0, averageHeartRate: null });
 
   const [composerVisible, setComposerVisible] = useState(false);
   const [composerText, setComposerText] = useState('');
@@ -76,10 +72,15 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [feed, me] = await Promise.all([getFeed({ scope: 'all', limit: 20 }), getMe()]);
+      const [feed, me, dailySummary] = await Promise.all([getFeed({ scope: 'all', limit: 20 }), getMe(), getDailySummary()]);
       const cards = Array.isArray(feed) ? feed : feed?.data ?? feed?.items ?? [];
       setPosts((cards || []).map(mapFeedCard));
       setAvatarUrl(resolveAvatarUrl(me?.profile?.avatarUrl) ?? undefined);
+      setDaily({
+        steps: dailySummary?.steps ?? 0,
+        calories: dailySummary?.calories ?? 0,
+        averageHeartRate: dailySummary?.averageHeartRate ?? null,
+      });
     } catch (e: any) {
       setError(e?.message ?? 'Não foi possível carregar o feed.');
     } finally {
@@ -137,26 +138,26 @@ export default function HomeScreen() {
 
         <DailyAverageCard
           title="Atividade diária"
-          value={dailySteps}
+          value={daily.steps}
           unit="Passos"
-          data={stepsByHour}
-          highlightIndex={stepsHighlightIndex}
+          data={[{ label: 'Hoje', value: daily.steps }]}
+          highlightIndex={0}
         />
 
         <View style={styles.metricsGrid}>
           <MetricCard
             title="Batimentos"
             icon={HeartIcon}
-            value={exploreMetrics.heartRate}
+            value={daily.averageHeartRate ?? 0}
             unit="BPM"
-            average={exploreMetrics.heartRateAverage}
+            average={`${daily.averageHeartRate ?? 0} BPM`}
           />
           <MetricCard
             title="Calorias"
             icon={HeartIcon}
-            value={exploreMetrics.calories}
+            value={daily.calories}
             unit="CAL"
-            average={exploreMetrics.caloriesAverage}
+            average={`${daily.calories} CAL`}
             variant="accent"
           />
         </View>

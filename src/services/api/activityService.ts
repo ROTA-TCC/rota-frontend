@@ -3,6 +3,11 @@ import { CreateRunDto } from '@ROTA-TCC/types/runs';
 
 const unwrap = (body: any) => body?.data ?? body ?? {};
 
+export const getDailySummary = async () => {
+  const response = await api.get('/activities/daily');
+  return unwrap(response.data);
+};
+
 export const getActivitiesSummary = async () => {
   const response = await api.get('/activities/summary');
   return unwrap(response.data);
