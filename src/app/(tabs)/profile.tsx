@@ -13,6 +13,7 @@ import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme'
 import { useTheme } from '@/providers/ThemeProvider';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { listProfilePosts } from '@/services/api/socialService';
+import { getMedals, getChallenges } from '@/services/api/achievementsService';
 import type { ActivityPost } from '@/types/social';
 
 const mapFeedCard = (card: any): ActivityPost => ({
@@ -48,18 +49,22 @@ export default function ProfileScreen() {
   const [following, setFollowing] = useState(0);
   const [experience, setExperience] = useState(0);
   const [posts, setPosts] = useState<ActivityPost[]>([]);
+  const [medals, setMedals] = useState<any[]>([]);
+  const [challenges, setChallenges] = useState<any>(null);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const me = await getMe();
+        const [me, meds, chals] = await Promise.all([getMe(), getMedals(), getChallenges()]);
         if (!active) return;
         setName(me?.profile?.fullName || me?.user?.alias || '');
         setUsername(`@${me?.user?.alias ?? ''}`);
         setAvatarUrl(resolveAvatarUrl(me?.profile?.avatarUrl));
         setFollowers(me?.stats?.followers ?? 0);
         setFollowing(me?.stats?.following ?? 0);
+        setMedals(Array.isArray(meds) ? meds : meds?.data ?? []);
+        setChallenges(chals?.data ?? chals ?? null);
 
         const userId = me?.user?.id;
         if (userId) {
@@ -106,10 +111,43 @@ export default function ProfileScreen() {
               </View>
             )}
             {activeTab === 'challenge' && (
-              <ProfileEmptyState icon={ChallengeIcon} title="Nenhum desafio ativo" description="Participe de um desafio para acompanhar seu progresso por aqui." />
+              <View style={styles.feed}>
+                {!challenges || ((challenges.personal?.length ?? 0) === 0 && (challenges.clubs?.length ?? 0) === 0) ? (
+                  <ProfileEmptyState icon={ChallengeIcon} title="Nenhum desafio ativo" description="Crie metas ou participe de clubes para ter desafios." />
+                ) : (
+                  <>
+                    {(challenges.personal || []).map((c: any) => (
+                      <View key={c.id} style={styles.challengeCard}>
+                        <Text style={styles.challengeTitle}>{c.title}</Text>
+                        <Text style={styles.challengeProgress}>{c.completedWorkouts}/{c.targetWorkouts} treinos ({c.progressPercent}%)</Text>
+                      </View>
+                    ))}
+                    {(challenges.clubs || []).map((c: any) => (
+                      <View key={c.id} style={styles.challengeCard}>
+                        <Text style={styles.challengeTitle}>{c.title}</Text>
+                        <Text style={styles.challengeProgress}>{c.currentKm}/{c.targetKm} km ({c.progressPercent}%)</Text>
+                      </View>
+                    ))}
+                  </>
+                )}
+              </View>
             )}
             {activeTab === 'medals' && (
-              <ProfileEmptyState icon={MedalIcon} title="Nenhuma medalha ainda" description="Conclua desafios e atividades para conquistar suas primeiras medalhas." />
+              <View style={styles.feed}>
+                {medals.length === 0 ? (
+                  <ProfileEmptyState icon={MedalIcon} title="Nenhuma medalha ainda" description="Conclua atividades para conquistar medalhas." />
+                ) : (
+                  <View style={styles.medalsGrid}>
+                    {medals.map((m: any) => (
+                      <View key={m.id} style={[styles.medalCard, !m.earned && styles.medalLocked]}>
+                        <Text style={styles.medalIcon}>{m.icon}</Text>
+                        <Text style={styles.medalTitle}>{m.title}</Text>
+                        <Text style={styles.medalDesc}>{m.description}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             )}
           </>
         )}
@@ -126,4 +164,13 @@ const createStyles = (colors: ProfilePalette) =>
     feed: { gap: 14 },
     center: { paddingVertical: 40, alignItems: 'center' },
     errorText: { color: '#c00', textAlign: 'center' },
+    challengeCard: { padding: 14, borderRadius: 12, backgroundColor: colors.surface, gap: 4 },
+    challengeTitle: { fontWeight: '700', color: colors.textPrimary },
+    challengeProgress: { color: colors.textSecondary, fontSize: 12 },
+    medalsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+    medalCard: { width: '47%', padding: 12, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', gap: 4 },
+    medalLocked: { opacity: 0.4 },
+    medalIcon: { fontSize: 28 },
+    medalTitle: { fontWeight: '700', fontSize: 12, color: colors.textPrimary, textAlign: 'center' },
+    medalDesc: { fontSize: 10, color: colors.textSecondary, textAlign: 'center' },
   });
