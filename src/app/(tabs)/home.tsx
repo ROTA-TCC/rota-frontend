@@ -15,12 +15,23 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'react-native';
 
 import { ExploreHeader } from '@/components/explore/ExploreHeader';
+import { NearbyPeople } from '@/components/explore/NearbyPeople';
+import { GoalBanner } from '@/components/explore/GoalBanner';
+import { DailyAverageCard } from '@/components/explore/DailyAverageCard';
+import { MetricCard } from '@/components/explore/MetricCard';
+import { HeartIcon } from '@/components/explore/icons';
 import { ActivityPostCard } from '@/components/social/ActivityPostCard';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
 import { useTheme } from '@/providers/ThemeProvider';
+import {
+  dailySteps,
+  exploreMetrics,
+  nearbyPeople,
+  stepsByHour,
+  stepsHighlightIndex,
+} from '@/constants/mockExplore';
 import { getFeed, createPost } from '@/services/api/socialService';
 import { getMe } from '@/services/api/profileService';
 import type { ActivityPost } from '@/types/social';
@@ -55,7 +66,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [posts, setPosts] = useState<ActivityPost[]>([]);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
 
   const [composerVisible, setComposerVisible] = useState(false);
@@ -68,7 +79,7 @@ export default function HomeScreen() {
       const [feed, me] = await Promise.all([getFeed({ scope: 'all', limit: 20 }), getMe()]);
       const cards = Array.isArray(feed) ? feed : feed?.data ?? feed?.items ?? [];
       setPosts((cards || []).map(mapFeedCard));
-      setAvatarUrl(me?.profile?.avatarUrl ?? null);
+      setAvatarUrl(me?.profile?.avatarUrl ?? undefined);
     } catch (e: any) {
       setError(e?.message ?? 'Não foi possível carregar o feed.');
     } finally {
@@ -100,6 +111,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -115,33 +127,61 @@ export default function HomeScreen() {
         }
       >
         <ExploreHeader
-          avatarUrl={avatarUrl ?? undefined}
+          avatarUrl={avatarUrl}
           onAvatarPress={() => router.navigate('/(tabs)/profile')}
         />
 
-        {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={colors.accentPrimary} />
-          </View>
-        ) : error ? (
-          <View style={styles.center}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryButton} onPress={() => { setLoading(true); void load(); }}>
-              <Text style={styles.retryText}>Tentar novamente</Text>
-            </Pressable>
-          </View>
-        ) : posts.length === 0 ? (
-          <View style={styles.center}>
-            <Text style={styles.emptyText}>Nenhuma publicação ainda. Seja o primeiro a postar!</Text>
-          </View>
-        ) : (
-          <View style={styles.feedSection}>
-            <Text style={styles.feedTitle}>Feed da comunidade</Text>
-            {posts.map((post) => (
-              <ActivityPostCard key={post.id} post={post} />
-            ))}
-          </View>
-        )}
+        <NearbyPeople people={nearbyPeople} />
+
+        <GoalBanner goal="5 km" />
+
+        <DailyAverageCard
+          title="Atividade diária"
+          value={dailySteps}
+          unit="Passos"
+          data={stepsByHour}
+          highlightIndex={stepsHighlightIndex}
+        />
+
+        <View style={styles.metricsGrid}>
+          <MetricCard
+            title="Batimentos"
+            icon={HeartIcon}
+            value={exploreMetrics.heartRate}
+            unit="BPM"
+            average={exploreMetrics.heartRateAverage}
+          />
+          <MetricCard
+            title="Calorias"
+            icon={HeartIcon}
+            value={exploreMetrics.calories}
+            unit="CAL"
+            average={exploreMetrics.caloriesAverage}
+            variant="accent"
+          />
+        </View>
+
+        <View style={styles.feedSection}>
+          <Text style={styles.feedTitle}>Feed da comunidade</Text>
+          {loading ? (
+            <View style={styles.center}>
+              <ActivityIndicator color={colors.accentPrimary} />
+            </View>
+          ) : error ? (
+            <View style={styles.center}>
+              <Text style={styles.errorText}>{error}</Text>
+              <Pressable style={styles.retryButton} onPress={() => { setLoading(true); void load(); }}>
+                <Text style={styles.retryText}>Tentar novamente</Text>
+              </Pressable>
+            </View>
+          ) : posts.length === 0 ? (
+            <View style={styles.center}>
+              <Text style={styles.emptyText}>Nenhuma publicação ainda. Seja o primeiro a postar!</Text>
+            </View>
+          ) : (
+            posts.map((post) => <ActivityPostCard key={post.id} post={post} />)
+          )}
+        </View>
       </ScrollView>
 
       <Pressable style={styles.fab} onPress={() => setComposerVisible(true)} accessibilityLabel="Criar post">
@@ -184,13 +224,14 @@ const createStyles = (colors: ExplorePalette) =>
     safeArea: { flex: 1, backgroundColor: colors.background },
     scroll: { flex: 1 },
     content: { paddingHorizontal: 14, paddingTop: 16, paddingBottom: 100, gap: 14 },
+    metricsGrid: { flexDirection: 'row', gap: 12 },
+    feedSection: { gap: 10, marginTop: 4 },
+    feedTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '600', paddingLeft: 2 },
     center: { paddingVertical: 40, alignItems: 'center', justifyContent: 'center', gap: 12 },
     errorText: { color: '#c00', textAlign: 'center' },
     retryButton: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.accentPrimary },
     retryText: { color: '#fff', fontWeight: '600' },
     emptyText: { color: colors.textPrimary, textAlign: 'center' },
-    feedSection: { gap: 10, marginTop: 4 },
-    feedTitle: { color: colors.textPrimary ?? '#111', fontSize: 14, fontWeight: '600', paddingLeft: 2 },
     fab: {
       position: 'absolute',
       right: 20,
