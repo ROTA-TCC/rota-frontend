@@ -1,4 +1,5 @@
 export interface ActivityAuthor {
+  id?: string;
   name: string;
   avatarUrl: string;
   verified?: boolean;
@@ -22,6 +23,28 @@ export interface ActivityKudos {
   avatarUrls: string[];
 }
 
+export interface ActivityCommentAuthor {
+  id: string;
+  alias: string;
+  avatarUrl: string | null;
+}
+
+export interface ActivityComment {
+  id: string;
+  postId: string;
+  parentId?: string | null;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  author: ActivityCommentAuthor;
+  likes?: number;
+  replyCount?: number;
+  viewer: {
+    isAuthor: boolean;
+    liked?: boolean;
+  };
+}
+
 export interface ActivityPost {
   id: string;
   author: ActivityAuthor;
@@ -32,6 +55,10 @@ export interface ActivityPost {
   achievements?: number;
   challenge?: ActivityChallenge;
   imageUrls: string[];
+  videoUrls: string[];
   kudos: ActivityKudos;
   comments: number;
+  isOwn?: boolean;
+  likedByViewer?: boolean;
+  savedByViewer?: boolean;
 }

@@ -8,6 +8,8 @@ const api = create({
   headers: {
     'Content-Type': 'application/json',
     'X-Client-Type': 'mobile',
+    // Evita a página de aviso do ngrok em desenvolvimento.
+    'ngrok-skip-browser-warning': 'true',
   },
 });
 

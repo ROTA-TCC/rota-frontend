@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme';
+import { ProBadge } from '@/components/plans/ProBadge';
 import { VerifiedIcon } from './icons';
 
 interface ProfileHeaderProps {
@@ -9,6 +11,9 @@ interface ProfileHeaderProps {
   followers: number;
   following: number;
   verified?: boolean;
+  isPro?: boolean;
+  onFollowersPress?: () => void;
+  onFollowingPress?: () => void;
 }
 
 function formatCompactNumber(value: number) {
@@ -30,19 +35,28 @@ export function ProfileHeader({
   followers,
   following,
   verified = false,
+  isPro = false,
+  onFollowersPress,
+  onFollowingPress,
 }: ProfileHeaderProps) {
   const colors = useProfileColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const stats = `${formatCompactNumber(followers)} seguidores · ${formatCompactNumber(following)} seguindo`;
 
   return (
     <View style={styles.container}>
       <View style={styles.avatarWrapper}>
-        <Image source={{ uri: avatarUrl }} style={styles.avatar} resizeMode="cover" />
+        {avatarUrl ? (
+          <Image source={{ uri: avatarUrl }} style={styles.avatar} resizeMode="cover" />
+        ) : (
+          <View style={[styles.avatar, styles.avatarFallback]}>
+            <Ionicons name="person" size={34} color={colors.textSecondary} />
+          </View>
+        )}
       </View>
 
       <View style={styles.nameRow}>
         <Text style={styles.name}>{name}</Text>
+        {isPro && <ProBadge size="sm" />}
         {verified && (
           <View style={styles.verifiedBadge} accessibilityLabel="Perfil verificado">
             <VerifiedIcon size={12} color={colors.accentText} />
@@ -50,7 +64,33 @@ export function ProfileHeader({
         )}
       </View>
 
-      <Text style={styles.stats}>{stats}</Text>
+      <View style={styles.statsRow}>
+        <Pressable
+          onPress={onFollowersPress}
+          disabled={!onFollowersPress}
+          hitSlop={8}
+          style={({ pressed }) => [styles.statButton, pressed && styles.statPressed]}
+          accessibilityRole={onFollowersPress ? 'button' : undefined}
+          accessibilityLabel={`${followers} seguidores`}
+        >
+          <Text style={styles.statValue}>{formatCompactNumber(followers)}</Text>
+          <Text style={styles.statLabel}>seguidores</Text>
+        </Pressable>
+
+        <View style={styles.statDivider} />
+
+        <Pressable
+          onPress={onFollowingPress}
+          disabled={!onFollowingPress}
+          hitSlop={8}
+          style={({ pressed }) => [styles.statButton, pressed && styles.statPressed]}
+          accessibilityRole={onFollowingPress ? 'button' : undefined}
+          accessibilityLabel={`${following} seguindo`}
+        >
+          <Text style={styles.statValue}>{formatCompactNumber(following)}</Text>
+          <Text style={styles.statLabel}>seguindo</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -74,6 +114,11 @@ const createStyles = (colors: ProfilePalette) =>
       width: '100%',
       height: '100%',
     },
+    avatarFallback: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surfaceElevated,
+    },
     nameRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -93,9 +138,33 @@ const createStyles = (colors: ProfilePalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    stats: {
+    statsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 18,
+      marginTop: 2,
+    },
+    statButton: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: 4,
+    },
+    statValue: {
+      color: colors.textPrimary,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    statLabel: {
       color: colors.textSecondary,
       fontSize: 13,
       fontWeight: '400',
+    },
+    statDivider: {
+      width: 1,
+      height: 12,
+      backgroundColor: colors.border,
+    },
+    statPressed: {
+      opacity: 0.6,
     },
   });

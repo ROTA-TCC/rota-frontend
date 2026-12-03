@@ -2,11 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GoogleMap } from '@/components/map/GoogleMap';
+import { MapLayersSheet } from '@/components/map/layers/MapLayersSheet';
+import { RouteBuilderLayer } from '@/components/map/RouteBuilderLayer';
 import FloatingButtons from '../../components/Record/FloatingButtons';
 import BottomPanel from '../../components/Record/BottomPanel';
 import { ExpandedRunView } from '../../components/Record/ExpandedRunView';
+import { ActivityControlsSheet } from '../../components/Record/ActivityControlsSheet';
 import { useRunTracker } from '@/hooks/useRunTracker';
 import { useActivityDraft } from '@/providers/ActivityDraftProvider';
+import { usePlannedRoute } from '@/providers/PlannedRouteProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
@@ -17,7 +21,19 @@ export default function ActiveRunScreen() {
   const { isDark } = useTheme();
   const styles = useMemo(() => createStyles(isDark), [isDark]);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isLayersVisible, setIsLayersVisible] = useState(false);
+  const [isControlsVisible, setIsControlsVisible] = useState(false);
   const { setDraft } = useActivityDraft();
+  const {
+    mode,
+    isBuilderActive,
+    isDrawing,
+    draftPoints,
+    reviewRoute,
+    activeRoute,
+    beginCreate,
+    addDraftPoint,
+  } = usePlannedRoute();
 
   const {
     isRecording,
@@ -37,6 +53,15 @@ export default function ActiveRunScreen() {
   useEffect(() => {
     startRecording();
   }, [startRecording]);
+
+  const plannedForMap =
+    mode === 'review'
+      ? reviewRoute?.points
+      : mode === 'drawing' || mode === 'snapping'
+        ? undefined
+        : activeRoute?.points;
+  const draftForMap =
+    mode === 'drawing' || mode === 'snapping' ? draftPoints : undefined;
 
   const handleFinish = () => {
     const payload = finishRecording();
@@ -73,6 +98,7 @@ export default function ActiveRunScreen() {
         <ExpandedRunView
           center={currentLocation ?? DEFAULT_CENTER}
           route={route}
+          plannedRoute={activeRoute?.points}
           showMarker={!!currentLocation}
           isPaused={isPaused}
           stats={{
@@ -87,6 +113,12 @@ export default function ActiveRunScreen() {
           onResume={startRecording}
           onFinish={handleFinish}
           onDiscard={handleDiscard}
+          onOpenLayers={() => setIsLayersVisible(true)}
+          onCreateRoute={() => {
+            setIsExpanded(false);
+            beginCreate();
+          }}
+          onOpenControls={() => setIsControlsVisible(true)}
         />
       ) : (
         <>
@@ -96,27 +128,72 @@ export default function ActiveRunScreen() {
             route={route}
             showMarker={!!currentLocation}
             style={styles.map}
+            useGlobalMapSettings
+            plannedRoute={plannedForMap}
+            plannedRouteVariant="reference"
+            showPlannedEndpoints={false}
+            drawingEnabled={isDrawing}
+            onDrawPoint={addDraftPoint}
+            freezeCamera={mode === 'snapping'}
+            draftRoute={draftForMap}
+            fitToPlannedRoute={
+              mode === 'review' && !!reviewRoute && reviewRoute.points.length > 1
+            }
+            fitKey={mode === 'review' ? 'review' : undefined}
+            fitTop={120}
+            fitBottom={280}
           />
-          <View style={styles.mapOverlay} pointerEvents="none" />
+          {!isBuilderActive ? (
+            <View style={styles.mapOverlay} pointerEvents="none" />
+          ) : null}
 
-          <FloatingButtons onBack={handleBack} />
+          {!isBuilderActive ? (
+            <FloatingButtons
+              onBack={handleBack}
+              onOpenLayers={() => setIsLayersVisible(true)}
+              onCreateRoute={beginCreate}
+            />
+          ) : null}
 
-          <BottomPanel
-            isPaused={isPaused}
-            stats={{
-              statusText: isPaused ? 'Pausado' : (isRecording ? 'Gravando' : 'Pronto para Iniciar'),
-              time: durationFormatted,
-              pace: pace,
-              paceLabel: 'Ritmo médio (/km)',
-              distance: distanceKm,
-            }}
-            onPause={pauseRecording}
-            onResume={startRecording}
-            onFinish={handleFinish}
-            onExpand={() => setIsExpanded(true)}
-          />
+          {!isBuilderActive ? (
+            <BottomPanel
+              isPaused={isPaused}
+              stats={{
+                statusText: isPaused ? 'Pausado' : (isRecording ? 'Gravando' : 'Pronto para Iniciar'),
+                time: durationFormatted,
+                pace: pace,
+                paceLabel: 'Ritmo médio (/km)',
+                distance: distanceKm,
+              }}
+              onPause={pauseRecording}
+              onResume={startRecording}
+              onFinish={handleFinish}
+              onExpand={() => setIsExpanded(true)}
+              onOpenControls={() => setIsControlsVisible(true)}
+            />
+          ) : null}
         </>
       )}
+
+      <RouteBuilderLayer allowStartRun={false} />
+
+      <MapLayersSheet
+        visible={isLayersVisible}
+        onClose={() => setIsLayersVisible(false)}
+      />
+
+      <ActivityControlsSheet
+        visible={isControlsVisible}
+        onClose={() => setIsControlsVisible(false)}
+        onCreateRoute={() => {
+          setIsControlsVisible(false);
+          beginCreate();
+        }}
+        onOpenSettings={() => {
+          setIsControlsVisible(false);
+          router.push('/settings');
+        }}
+      />
     </View>
   );
 }
@@ -134,4 +211,3 @@ const createStyles = (isDark: boolean) =>
       backgroundColor: isDark ? 'rgba(43, 58, 66, 0.5)' : 'rgba(255, 255, 255, 0.15)',
     },
   });
-

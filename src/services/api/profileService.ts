@@ -1,13 +1,8 @@
 import api from './client';
-import { env } from '@/config/env';
 import { UpdateProfileDto } from '@ROTA-TCC/types/profile';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
 
-export const resolveAvatarUrl = (url: string | null | undefined): string | null => {
-  if (!url) return null;
-  if (/^(https?:|data:|file:)/i.test(url)) return url;
-  const base = env.apiUrl.replace(/\/$/, '');
-  return url.startsWith('/') ? `${base}${url}` : `${base}/${url}`;
-};
+export const resolveAvatarUrl = resolveMediaUrl;
 
 export interface ProfileMeResponse {
   user: {

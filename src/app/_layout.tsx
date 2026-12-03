@@ -8,6 +8,8 @@ import 'react-native-reanimated';
 
 import { ActivityDraftProvider } from '@/providers/ActivityDraftProvider';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
+import { MapSettingsProvider } from '@/providers/MapSettingsProvider';
+import { PlannedRouteProvider } from '@/providers/PlannedRouteProvider';
 import { ProfileSetupProvider } from '@/providers/ProfileSetupProvider';
 import { ThemeProvider, useTheme } from '@/providers/ThemeProvider';
 
@@ -21,6 +23,9 @@ const PROTECTED_ROOTS = new Set([
   'clubs',
   'activity',
   'run',
+  'plans',
+  'profile',
+  'post',
 ]);
 
 function AuthGate() {
@@ -75,6 +80,9 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
         <Stack.Screen name="best-runners" options={{ headerShown: false }} />
         <Stack.Screen name="clubs" options={{ headerShown: false }} />
+        <Stack.Screen name="plans" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="post/[id]" options={{ headerShown: false }} />
         <Stack.Screen
           name="activity/[id]"
           options={{ headerShown: false, gestureEnabled: false }}
@@ -104,13 +112,17 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <ProfileSetupProvider>
-          <ActivityDraftProvider>
-            <RootNavigator fontsLoaded={loaded} />
-          </ActivityDraftProvider>
-        </ProfileSetupProvider>
-      </AuthProvider>
+      <MapSettingsProvider>
+        <AuthProvider>
+          <ProfileSetupProvider>
+            <ActivityDraftProvider>
+              <PlannedRouteProvider>
+                <RootNavigator fontsLoaded={loaded} />
+              </PlannedRouteProvider>
+            </ActivityDraftProvider>
+          </ProfileSetupProvider>
+        </AuthProvider>
+      </MapSettingsProvider>
     </ThemeProvider>
   );
 }

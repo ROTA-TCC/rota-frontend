@@ -7,12 +7,23 @@ export interface MapPalette {
   border: string;
   textPrimary: string;
   textSecondary: string;
+  textMuted: string;
   accent: string;
   accentSoft: string;
+  accentText: string;
+  accentBorder: string;
   overlay: string;
   shadow: string;
   badgeBackground: string;
   badgeText: string;
+  sheetTop: string;
+  sheetBottom: string;
+  cardSurface: string;
+  divider: string;
+  success: string;
+  successSoft: string;
+  warning: string;
+  warningSoft: string;
 }
 
 export const MapDarkColors: MapPalette = {
@@ -22,12 +33,23 @@ export const MapDarkColors: MapPalette = {
   border: 'rgba(255, 255, 255, 0.1)',
   textPrimary: '#FFFFFF',
   textSecondary: '#A0A0A0',
+  textMuted: '#656C78',
   accent: '#E34F1E',
   accentSoft: 'rgba(227, 79, 30, 0.12)',
+  accentText: '#FFFFFF',
+  accentBorder: 'rgba(252, 76, 2, 0.35)',
   overlay: 'rgba(0, 0, 0, 0.5)',
   shadow: '#000000',
   badgeBackground: '#FFFFFF',
   badgeText: '#000000',
+  sheetTop: '#1B1E23',
+  sheetBottom: '#14161A',
+  cardSurface: '#1D2026',
+  divider: 'rgba(255, 255, 255, 0.06)',
+  success: '#4ADE80',
+  successSoft: 'rgba(74, 222, 128, 0.12)',
+  warning: '#FFB020',
+  warningSoft: 'rgba(255, 176, 32, 0.12)',
 };
 
 export const MapLightColors: MapPalette = {
@@ -37,12 +59,23 @@ export const MapLightColors: MapPalette = {
   border: 'rgba(0, 0, 0, 0.08)',
   textPrimary: '#111113',
   textSecondary: '#6B7280',
+  textMuted: '#8A909C',
   accent: '#E34F1E',
   accentSoft: 'rgba(227, 79, 30, 0.12)',
+  accentText: '#FFFFFF',
+  accentBorder: 'rgba(227, 79, 30, 0.32)',
   overlay: 'rgba(0, 0, 0, 0.35)',
   shadow: '#000000',
   badgeBackground: '#111113',
   badgeText: '#FFFFFF',
+  sheetTop: '#FFFFFF',
+  sheetBottom: '#F7F7FA',
+  cardSurface: '#EDEEF2',
+  divider: 'rgba(0, 0, 0, 0.06)',
+  success: '#16A34A',
+  successSoft: 'rgba(22, 163, 74, 0.12)',
+  warning: '#B45309',
+  warningSoft: 'rgba(180, 83, 9, 0.1)',
 };
 
 export const useMapColors = (): MapPalette => {

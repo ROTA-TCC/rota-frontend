@@ -8,7 +8,7 @@ import { sportIcons } from '@/components/Record/icons';
 import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
 import { useTheme } from '@/providers/ThemeProvider';
 import { getActivitiesSummary } from '@/services/api/activityService';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { RecordSkeleton } from '@/components/skeleton/RecordSkeleton';
 
 export default function RecordScreen() {
   const router = useRouter();
@@ -73,14 +73,7 @@ export default function RecordScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {loading ? (
-          <>
-            <Skeleton height={80} borderRadius={16} />
-            <Skeleton height={20} width={120} />
-            <Skeleton height={60} borderRadius={12} />
-            <Skeleton height={60} borderRadius={12} />
-          </>
-        ) : (
+        {loading ? <RecordSkeleton /> : (
           <>
             <GoalProgressWidget progress={goalProgress} remaining={goalRemaining} />
 

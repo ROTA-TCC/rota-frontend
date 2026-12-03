@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CaloriesBarChart } from '@/components/activity/CaloriesBarChart';
 import { GoogleMap } from '@/components/map/GoogleMap';
+import { MapLayersSheet } from '@/components/map/layers/MapLayersSheet';
 import { SPORT_LABELS } from '@/constants/activityOptions';
 import {
   useActivityFormColors,
@@ -102,6 +103,7 @@ export default function ActivityDetailScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { publishedActivity } = useActivityDraft();
   const [isRouteVisible, setIsRouteVisible] = useState(false);
+  const [isLayersVisible, setIsLayersVisible] = useState(false);
 
   const activity =
     publishedActivity?.id === id ? publishedActivity : null;
@@ -352,6 +354,7 @@ export default function ActivityDetailScreen() {
                   pitchEnabled={false}
                   toolbarEnabled={false}
                   style={styles.map}
+                  useGlobalMapSettings
                 />
               ) : (
                 <View style={styles.mapPlaceholder}>
@@ -444,7 +447,22 @@ export default function ActivityDetailScreen() {
             </Pressable>
 
             <Text style={styles.headerTitle}>Rota gravada</Text>
-            <View style={styles.headerSpacer} />
+            <Pressable
+              onPress={() => setIsLayersVisible(true)}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.headerButton,
+                pressed && styles.headerButtonPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir configurações do mapa"
+            >
+              <Ionicons
+                name="layers-outline"
+                size={20}
+                color={colors.textPrimary}
+              />
+            </Pressable>
           </View>
 
           <View style={styles.routeMapContainer}>
@@ -456,6 +474,7 @@ export default function ActivityDetailScreen() {
               fitToRoute
               fitPadding={56}
               style={styles.map}
+              useGlobalMapSettings
             />
           </View>
 
@@ -490,6 +509,11 @@ export default function ActivityDetailScreen() {
               </Text>
             </View>
           </View>
+
+          <MapLayersSheet
+            visible={isLayersVisible}
+            onClose={() => setIsLayersVisible(false)}
+          />
         </View>
       </Modal>
     </View>
@@ -532,9 +556,6 @@ const createStyles = (colors: ActivityFormPalette) =>
       fontSize: 16,
       fontWeight: '700',
       letterSpacing: -0.2,
-    },
-    headerSpacer: {
-      width: 38,
     },
     scroll: {
       flex: 1,

@@ -1,57 +1,45 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { HomeFeedSkeleton } from '@/components/skeleton/HomeFeedSkeleton';
 
 import { ExploreHeader } from '@/components/explore/ExploreHeader';
-import { NearbyPeople } from '@/components/explore/NearbyPeople';
+import { Stories } from '@/components/explore/Stories';
 import { GoalBanner } from '@/components/explore/GoalBanner';
 import { DailyAverageCard } from '@/components/explore/DailyAverageCard';
 import { MetricCard } from '@/components/explore/MetricCard';
 import { HeartIcon } from '@/components/explore/icons';
 import { ActivityPostCard } from '@/components/social/ActivityPostCard';
+import {
+  CreatePostSheet,
+  type PostMediaDraft,
+} from '@/components/social/CreatePostSheet';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
 import { useTheme } from '@/providers/ThemeProvider';
-// nearby people now comes from backend (empty until endpoint exists)
-import { getFeed, createPost } from '@/services/api/socialService';
+import {
+  getFeed,
+  createPost,
+  uploadPostImages,
+  uploadPostVideos,
+} from '@/services/api/socialService';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { getDailySummary } from '@/services/api/activityService';
+import { createStory, listStories, markStoryViewed, uploadStoryImage } from '@/services/api/storiesService';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { mapFeedCard } from '@/utils/feed';
 import type { ActivityPost } from '@/types/social';
-
-const mapFeedCard = (card: any): ActivityPost => ({
-  id: card.id,
-  author: {
-    name: card.author?.alias ?? 'Usuário',
-    avatarUrl: card.author?.avatarUrl ?? '',
-    verified: false,
-  },
-  timeLabel: card.createdAt ? new Date(card.createdAt).toLocaleDateString('pt-BR') : '',
-  location: undefined,
-  title: card.content || 'Nova atividade',
-  stats: card.activity
-    ? [
-        { id: 'distance', label: 'Distância', value: `${card.activity.distanceKm} km` },
-        { id: 'pace', label: 'Ritmo', value: card.activity.averagePaceFormatted || '' },
-      ]
-    : [],
-  imageUrls: [],
-  kudos: { count: card.stats?.likes ?? 0, avatarUrls: [] },
-  comments: card.stats?.comments ?? 0,
-});
+import type { StoryGroup } from '@/types/story';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -63,25 +51,56 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [posts, setPosts] = useState<ActivityPost[]>([]);
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
+  const [authorName, setAuthorName] = useState('Você');
   const [refreshing, setRefreshing] = useState(false);
   const [daily, setDaily] = useState<{ steps: number; calories: number; averageHeartRate: number | null }>({ steps: 0, calories: 0, averageHeartRate: null });
+  const [stories, setStories] = useState<StoryGroup[]>([]);
+
+  const storyGroups = stories;
 
   const [composerVisible, setComposerVisible] = useState(false);
-  const [composerText, setComposerText] = useState('');
   const [posting, setPosting] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [feed, me, dailySummary] = await Promise.all([getFeed({ scope: 'all', limit: 20 }), getMe(), getDailySummary()]);
+      const [feed, me, dailySummary, storyGroupsResponse] = await Promise.all([
+        getFeed({ scope: 'all', limit: 20 }),
+        getMe(),
+        getDailySummary(),
+        listStories().catch(() => []),
+      ]);
       const cards = Array.isArray(feed) ? feed : feed?.data ?? feed?.items ?? [];
       setPosts((cards || []).map(mapFeedCard));
       setAvatarUrl(resolveAvatarUrl(me?.profile?.avatarUrl) ?? undefined);
+      setAuthorName(me?.profile?.fullName || me?.user?.alias || 'Você');
       setDaily({
         steps: dailySummary?.steps ?? 0,
         calories: dailySummary?.calories ?? 0,
         averageHeartRate: dailySummary?.averageHeartRate ?? null,
       });
+
+      const groups = Array.isArray(storyGroupsResponse)
+        ? storyGroupsResponse
+        : storyGroupsResponse?.data ?? storyGroupsResponse?.items ?? [];
+      setStories(
+        (groups || []).map((group: any) => ({
+          id: group.user?.id ?? group.id,
+          name: group.user?.alias ?? group.user?.name ?? 'Usuário',
+          avatarUrl: resolveAvatarUrl(group.user?.avatarUrl) ?? undefined,
+          isOwn: Boolean(group.isOwn),
+          slides: (group.slides ?? []).map((slide: any) => ({
+            id: slide.id,
+            imageUrl: resolveMediaUrl(slide.imageUrl) ?? slide.imageUrl,
+            mediaType: slide.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE',
+            caption: slide.caption ?? undefined,
+            timeLabel: slide.createdAt
+              ? new Date(slide.createdAt).toLocaleDateString('pt-BR')
+              : undefined,
+            seen: Boolean(slide.seen),
+          })),
+        })),
+      );
     } catch (e: any) {
       setError(e?.message ?? 'Não foi possível carregar o feed.');
     } finally {
@@ -94,12 +113,58 @@ export default function HomeScreen() {
     void load();
   }, [load]);
 
-  const handleCreatePost = async () => {
-    if (!composerText.trim()) return;
+  const handleAuthorPress = useCallback(
+    (post: ActivityPost) => {
+      if (!post.author.id) return;
+
+      if (post.isOwn) {
+        router.navigate('/(tabs)/profile');
+        return;
+      }
+
+      router.push({
+        pathname: '/profile/[id]',
+        params: { id: post.author.id },
+      });
+    },
+    [router],
+  );
+
+  const handlePostDeleted = useCallback((postId: string) => {
+    setPosts((current) => current.filter((post) => post.id !== postId));
+  }, []);
+
+  const handleCreatePost = async ({
+    content,
+    media,
+  }: {
+    content: string;
+    media: PostMediaDraft[];
+  }) => {
+    if (!content && media.length === 0) return;
+
     setPosting(true);
     try {
-      await createPost({ content: composerText.trim() });
-      setComposerText('');
+      const images = media.filter((item) => item.type === 'image');
+      const videos = media.filter((item) => item.type === 'video');
+
+      const [uploadedImages, uploadedVideos] = await Promise.all([
+        images.length > 0
+          ? uploadPostImages(images)
+          : Promise.resolve({ urls: [] as string[] }),
+        videos.length > 0
+          ? uploadPostVideos(videos)
+          : Promise.resolve({ urls: [] as string[] }),
+      ]);
+
+      await createPost({
+        content: content || undefined,
+        imageUrls:
+          uploadedImages.urls.length > 0 ? uploadedImages.urls : undefined,
+        videoUrls:
+          uploadedVideos.urls.length > 0 ? uploadedVideos.urls : undefined,
+      });
+
       setComposerVisible(false);
       setRefreshing(true);
       await load();
@@ -107,6 +172,27 @@ export default function HomeScreen() {
       Alert.alert('Erro', e?.message ?? 'Não foi possível publicar.');
     } finally {
       setPosting(false);
+    }
+  };
+
+  const handleCreateStory = async (image: { uri: string; fileName?: string | null; mimeType?: string | null }) => {
+    try {
+      const uploaded = await uploadStoryImage(image);
+      const imageUrl = uploaded.urls[0];
+      if (!imageUrl) throw new Error('Upload falhou.');
+      const mediaType = image.mimeType?.startsWith('video/') ? 'VIDEO' : 'IMAGE';
+      await createStory({ imageUrl, mediaType });
+      await load();
+    } catch (e: any) {
+      Alert.alert('Erro', e?.message ?? 'Não foi possível publicar o story.');
+    }
+  };
+
+  const handleStoryViewed = async (storyId: string) => {
+    try {
+      await markStoryViewed(storyId);
+    } catch {
+      // silently ignore
     }
   };
 
@@ -133,7 +219,13 @@ export default function HomeScreen() {
           onAvatarPress={() => router.navigate('/(tabs)/profile')}
         />
 
-        <NearbyPeople people={[]} />
+        <Stories
+          groups={storyGroups}
+          authorName={authorName}
+          authorAvatarUrl={avatarUrl}
+          onAddStory={handleCreateStory}
+          onViewed={handleStoryViewed}
+        />
 
         <GoalBanner goal="5 km" />
 
@@ -165,13 +257,7 @@ export default function HomeScreen() {
 
         <View style={styles.feedSection}>
           <Text style={styles.feedTitle}>Feed da comunidade</Text>
-          {loading ? (
-            <View style={styles.center}>
-              <Skeleton height={12} />
-              <Skeleton height={12} width="80%" />
-              <Skeleton height={12} width="60%" />
-            </View>
-          ) : error ? (
+          {loading ? <HomeFeedSkeleton /> : error ? (
             <View style={styles.center}>
               <Text style={styles.errorText}>{error}</Text>
               <Pressable style={styles.retryButton} onPress={() => { setLoading(true); void load(); }}>
@@ -183,7 +269,14 @@ export default function HomeScreen() {
               <Text style={styles.emptyText}>Nenhuma publicação ainda. Seja o primeiro a postar!</Text>
             </View>
           ) : (
-            posts.map((post) => <ActivityPostCard key={post.id} post={post} />)
+            posts.map((post) => (
+              <ActivityPostCard
+                key={post.id}
+                post={post}
+                onAuthorPress={() => handleAuthorPress(post)}
+                onDeleted={handlePostDeleted}
+              />
+            ))
           )}
         </View>
       </ScrollView>
@@ -192,33 +285,14 @@ export default function HomeScreen() {
         <Ionicons name="add" size={26} color="#fff" />
       </Pressable>
 
-      <Modal visible={composerVisible} animationType="slide" transparent onRequestClose={() => setComposerVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Nova publicação</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="O que está acontecendo?"
-              value={composerText}
-              onChangeText={setComposerText}
-              multiline
-              autoFocus
-            />
-            <View style={styles.modalActions}>
-              <Pressable style={styles.modalCancel} onPress={() => setComposerVisible(false)}>
-                <Text style={styles.modalCancelText}>Cancelar</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.modalSubmit, posting && styles.modalSubmitDisabled]}
-                onPress={handleCreatePost}
-                disabled={posting}
-              >
-                <Text style={styles.modalSubmitText}>{posting ? 'Publicando...' : 'Publicar'}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <CreatePostSheet
+        visible={composerVisible}
+        posting={posting}
+        authorName={authorName}
+        authorAvatarUrl={avatarUrl}
+        onClose={() => setComposerVisible(false)}
+        onSubmit={handleCreatePost}
+      />
     </SafeAreaView>
   );
 }
@@ -252,14 +326,4 @@ const createStyles = (colors: ExplorePalette) =>
       shadowOpacity: 0.25,
       shadowRadius: 4,
     },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    modalCard: { backgroundColor: '#fff', padding: 20, borderTopLeftRadius: 16, borderTopRightRadius: 16, gap: 12 },
-    modalTitle: { fontSize: 16, fontWeight: '700' },
-    modalInput: { minHeight: 100, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, textAlignVertical: 'top' },
-    modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12 },
-    modalCancel: { paddingHorizontal: 16, paddingVertical: 10 },
-    modalCancelText: { color: '#666' },
-    modalSubmit: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, backgroundColor: colors.accentPrimary },
-    modalSubmitDisabled: { opacity: 0.6 },
-    modalSubmitText: { color: '#fff', fontWeight: '600' },
   });

@@ -17,6 +17,7 @@ type BottomPanelProps = {
   onResume: () => void;
   onFinish: () => void;
   onExpand: () => void;
+  onOpenControls?: () => void;
 };
 
 export default function BottomPanel({
@@ -26,6 +27,7 @@ export default function BottomPanel({
   onResume,
   onFinish,
   onExpand,
+  onOpenControls,
 }: BottomPanelProps) {
   const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
@@ -95,7 +97,15 @@ export default function BottomPanel({
       </View>
 
       <View style={[styles.controlsCard, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
-        <View style={styles.dragHandle} />
+        <TouchableOpacity
+          style={styles.dragHandleButton}
+          activeOpacity={0.8}
+          onPress={onOpenControls}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir controles da atividade"
+        >
+          <View style={styles.dragHandle} />
+        </TouchableOpacity>
 
         <View style={styles.actionButtonsWrapper}>
           {!isPaused ? (
@@ -233,12 +243,18 @@ const createStyles = (palette: {
       alignItems: 'center',
       zIndex: 1,
     },
+    dragHandleButton: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: '100%',
+      paddingVertical: 6,
+      marginBottom: 6,
+    },
     dragHandle: {
-      width: 36,
+      width: 38,
       height: 4,
       backgroundColor: palette.handle,
       borderRadius: 2,
-      marginBottom: 12,
     },
     actionButtonsWrapper: {
       width: '100%',

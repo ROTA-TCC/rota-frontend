@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, ScrollView, View, ActivityIndicator } from 'react-native';
+import { StyleSheet, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LeaderboardPodium } from '@/components/leaderboards/LeaderboardPodium';
 import { RankCard } from '@/components/leaderboards/RankCard';
@@ -9,7 +9,7 @@ import { Confetti, ConfettiRef } from '@/components/leaderboards/Confetti';
 import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/leaderboardsTheme';
 import { getRanking, getRankingMe } from '@/services/api/rankingService';
 import { listClubs } from '@/services/api/clubService';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LeaderboardsSkeleton } from '@/components/skeleton/LeaderboardsSkeleton';
 
 export default function LeaderboardsScreen() {
   const router = useRouter();
@@ -65,13 +65,7 @@ export default function LeaderboardsScreen() {
   }, []);
 
   if (loading) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', gap: 12 }]}>
-        <Skeleton height={120} borderRadius={24} />
-        <Skeleton height={60} borderRadius={12} />
-        <Skeleton height={60} borderRadius={12} />
-      </View>
-    );
+    return <LeaderboardsSkeleton />;
   }
 
   return (

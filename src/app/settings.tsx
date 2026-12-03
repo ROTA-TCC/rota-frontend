@@ -22,6 +22,7 @@ import {
   ShieldIcon,
   SlidersIcon,
 } from '@/components/settings/icons';
+import { CrownIcon } from '@/components/plans/icons';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -81,6 +82,14 @@ export default function SettingsScreen() {
             username={profileUsername}
             avatarUrl={avatarUrl}
             onPress={() => router.push('/edit-profile')}
+          />
+        </SettingsGroup>
+
+        <SettingsGroup>
+          <SettingsItem
+            icon={CrownIcon}
+            label="Plano e assinatura"
+            onPress={() => router.push('/plans')}
           />
         </SettingsGroup>
 

@@ -47,7 +47,15 @@ export const getClubFeed = async (clubId: string, limit = 20, offset = 0) => {
   return unwrap(response.data);
 };
 
-export const createClubPost = async (clubId: string, data: { content?: string; runId?: string }) => {
+export const createClubPost = async (
+  clubId: string,
+  data: {
+    content?: string;
+    runId?: string;
+    imageUrls?: string[];
+    videoUrls?: string[];
+  },
+) => {
   const response = await api.post(`/clubs/${clubId}/posts`, data);
   return unwrap(response.data);
 };

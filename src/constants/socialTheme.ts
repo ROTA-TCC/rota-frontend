@@ -13,6 +13,7 @@ export interface SocialPalette {
   verified: string;
   verifiedText: string;
   trophy: string;
+  achievement: string;
   avatarBorder: string;
   badgeBackground: string;
   badgeText: string;
@@ -31,6 +32,7 @@ export const SocialDarkColors: SocialPalette = {
   verified: '#FC4C02',
   verifiedText: '#FFFFFF',
   trophy: '#CD7F32',
+  achievement: '#04FC5C',
   avatarBorder: '#141518',
   badgeBackground: '#FFFFFF',
   badgeText: '#000000',
@@ -49,6 +51,7 @@ export const SocialLightColors: SocialPalette = {
   verified: '#E34F1E',
   verifiedText: '#FFFFFF',
   trophy: '#B87333',
+  achievement: '#04C95B',
   avatarBorder: '#FFFFFF',
   badgeBackground: '#111113',
   badgeText: '#FFFFFF',

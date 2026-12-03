@@ -5,23 +5,57 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import MapView, {
+  Heatmap,
   Marker,
+  Polygon,
   Polyline,
   PROVIDER_GOOGLE,
+  type MapType,
   type Region,
 } from 'react-native-maps';
+import {
+  HEATMAP_VISUALS,
+  MAP_STYLE_TO_MAP_TYPE,
+} from '@/constants/mapLayers';
+import { useMapSettings } from '@/providers/MapSettingsProvider';
 import { useTheme } from '@/providers/ThemeProvider';
+import { haversineMeters } from '@/utils/routeDrawing';
+import {
+  buildCycleways,
+  buildHeatmapPoints,
+  buildPois,
+  buildTerrainCells,
+  getViewWidthKm,
+} from '@/utils/mapOverlays';
 
 interface GoogleMapProps {
   center: [number, number];
   zoom: number;
   style?: any;
   route?: [number, number][];
+  pois?: { latitude: number; longitude: number; title?: string; category?: string }[];
   showMarker?: boolean;
   routeColor?: string;
   fitToRoute?: boolean;
   fitPadding?: number;
+  mapType?: MapType;
+  useGlobalMapSettings?: boolean;
+  /** Traçado sendo desenhado agora (dedo no mapa). */
+  draftRoute?: [number, number][];
+  /** Rota planejada concluída/salva. */
+  plannedRoute?: [number, number][];
+  plannedRouteVariant?: 'active' | 'reference';
+  showPlannedEndpoints?: boolean;
+  drawingEnabled?: boolean;
+  onDrawPoint?: (point: [number, number]) => void;
+  /** Impede o mapa de reposicionar a câmera automaticamente. */
+  freezeCamera?: boolean;
+  fitToPlannedRoute?: boolean;
+  fitTop?: number;
+  fitBottom?: number;
+  fitKey?: string | number;
   [key: string]: any;
 }
 
@@ -72,13 +106,28 @@ export function GoogleMap({
   zoom,
   style,
   route,
+  pois,
   showMarker = false,
   routeColor = '#ff4500',
   fitToRoute = false,
   fitPadding = 28,
+  mapType,
+  useGlobalMapSettings = false,
+  draftRoute,
+  plannedRoute,
+  plannedRouteVariant = 'active',
+  showPlannedEndpoints = true,
+  drawingEnabled = false,
+  onDrawPoint,
+  freezeCamera = false,
+  fitToPlannedRoute = false,
+  fitTop,
+  fitBottom,
+  fitKey,
   ...rest
 }: GoogleMapProps) {
   const { isDark } = useTheme();
+  const { settings } = useMapSettings();
   const styles = useMemo(() => createStyles(isDark), [isDark]);
   const mapRef = useRef<MapView>(null);
   const layoutRef = useRef({
@@ -94,6 +143,106 @@ export function GoogleMap({
     })
   );
   const [latitude, longitude] = center;
+  const [overlayAnchor, setOverlayAnchor] = useState<[number, number]>(center);
+  const overlayAnchorRef = useRef<[number, number]>(center);
+  const lastDrawPointRef = useRef<{
+    point: [number, number];
+    at: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!drawingEnabled) {
+      lastDrawPointRef.current = null;
+    }
+  }, [drawingEnabled]);
+
+  const emitDrawPoint = useCallback(
+    (latitude: number, longitude: number) => {
+      if (!onDrawPoint) return;
+
+      const now = Date.now();
+      const point: [number, number] = [latitude, longitude];
+      const last = lastDrawPointRef.current;
+
+      if (last && now - last.at < 30) return;
+      if (last && haversineMeters(last.point, point) < 2) return;
+
+      lastDrawPointRef.current = { point, at: now };
+      onDrawPoint(point);
+    },
+    [onDrawPoint]
+  );
+
+  const handleDrawEvent = useCallback(
+    (event: any) => {
+      const touches = event?.nativeEvent?.numberOfTouches;
+      if (typeof touches === 'number' && touches > 1) return;
+
+      const coordinate = event?.nativeEvent?.coordinate;
+      if (!coordinate) return;
+      emitDrawPoint(coordinate.latitude, coordinate.longitude);
+    },
+    [emitDrawPoint]
+  );
+
+  useEffect(() => {
+    const threshold = Math.max(
+      0.0006,
+      (getViewWidthKm(zoom) * 0.3) / 111.32
+    );
+    const [anchorLatitude, anchorLongitude] = overlayAnchorRef.current;
+
+    if (
+      Math.abs(center[0] - anchorLatitude) > threshold ||
+      Math.abs(center[1] - anchorLongitude) > threshold
+    ) {
+      overlayAnchorRef.current = center;
+      setOverlayAnchor(center);
+    }
+  }, [center, zoom]);
+
+  const effectiveMapType: MapType = useGlobalMapSettings
+    ? MAP_STYLE_TO_MAP_TYPE[settings.mapStyle]
+    : mapType ?? 'standard';
+  const activeHeatmap = useGlobalMapSettings ? settings.heatmap : null;
+  const showPois =
+    useGlobalMapSettings && settings.layers.includes('pois');
+  const showCycleways =
+    useGlobalMapSettings && settings.layers.includes('cycleways');
+  const activeTerrain = useGlobalMapSettings ? settings.terrain : null;
+
+  const heatmapVisual = activeHeatmap
+    ? HEATMAP_VISUALS[activeHeatmap]
+    : null;
+  const personalRoute = activeHeatmap === 'personal' ? route : undefined;
+
+  const heatmapPoints = useMemo(() => {
+    if (!activeHeatmap) return [];
+    return buildHeatmapPoints(
+      overlayAnchor,
+      activeHeatmap,
+      zoom,
+      personalRoute
+    );
+  }, [activeHeatmap, overlayAnchor, personalRoute, zoom]);
+
+  const generatedPois = useMemo(
+    () => (showPois ? buildPois(overlayAnchor, zoom) : []),
+    [overlayAnchor, showPois, zoom]
+  );
+
+  const cycleways = useMemo(
+    () => (showCycleways ? buildCycleways(overlayAnchor, zoom) : []),
+    [overlayAnchor, showCycleways, zoom]
+  );
+
+  const terrainCells = useMemo(
+    () =>
+      activeTerrain
+        ? buildTerrainCells(overlayAnchor, zoom, activeTerrain)
+        : [],
+    [activeTerrain, overlayAnchor, zoom]
+  );
 
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -103,8 +252,43 @@ export function GoogleMap({
     }
   }, []);
 
+  const draftCoordinates = useMemo(
+    () =>
+      (draftRoute ?? []).map(([latitude, longitude]) => ({
+        latitude,
+        longitude,
+      })),
+    [draftRoute]
+  );
+
+  const plannedCoordinates = useMemo(
+    () =>
+      (plannedRoute ?? []).map(([latitude, longitude]) => ({
+        latitude,
+        longitude,
+      })),
+    [plannedRoute]
+  );
+
+  const plannedStart = plannedCoordinates[0];
+  const plannedEnd = plannedCoordinates[plannedCoordinates.length - 1];
+  const draftStart = draftCoordinates[0];
+  const draftTip = draftCoordinates[draftCoordinates.length - 1];
+  const isReferenceRoute = plannedRouteVariant === 'reference';
+
   useEffect(() => {
     if (!isLayoutReady) return;
+
+    // Enquanto o usuário desenha, o mapa não pode se mover sozinho.
+    if (drawingEnabled || freezeCamera) {
+      hasPositionedRef.current = true;
+      return;
+    }
+
+    if (fitToPlannedRoute && plannedRoute && plannedRoute.length > 1) {
+      hasPositionedRef.current = true;
+      return;
+    }
 
     if (fitToRoute && route && route.length > 1) {
       mapRef.current?.fitToCoordinates(
@@ -127,13 +311,53 @@ export function GoogleMap({
     mapRef.current?.animateToRegion(region, hasPositionedRef.current ? 500 : 0);
     hasPositionedRef.current = true;
   }, [
+    drawingEnabled,
     fitPadding,
+    fitToPlannedRoute,
     fitToRoute,
+    freezeCamera,
     isLayoutReady,
     latitude,
     longitude,
+    plannedRoute,
     route,
     zoom,
+  ]);
+
+  useEffect(() => {
+    if (
+      !isLayoutReady ||
+      !fitToPlannedRoute ||
+      !plannedRoute ||
+      plannedRoute.length < 2
+    ) {
+      return;
+    }
+
+    const top = fitTop ?? fitPadding;
+    const bottom = fitBottom ?? fitPadding;
+
+    mapRef.current?.fitToCoordinates(
+      plannedRoute.map(([latitude, longitude]) => ({ latitude, longitude })),
+      {
+        edgePadding: {
+          top,
+          right: fitPadding,
+          bottom,
+          left: fitPadding,
+        },
+        animated: hasPositionedRef.current,
+      }
+    );
+    hasPositionedRef.current = true;
+  }, [
+    fitBottom,
+    fitKey,
+    fitPadding,
+    fitToPlannedRoute,
+    fitTop,
+    isLayoutReady,
+    plannedRoute,
   ]);
 
   return (
@@ -143,7 +367,10 @@ export function GoogleMap({
         provider={PROVIDER_GOOGLE}
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
-        customMapStyle={isDark ? DARK_MAP_STYLE : []}
+        mapType={effectiveMapType}
+        customMapStyle={
+          isDark && effectiveMapType === 'standard' ? DARK_MAP_STYLE : []
+        }
         showsMyLocationButton={false}
         showsCompass={false}
         showsScale={false}
@@ -152,11 +379,55 @@ export function GoogleMap({
         moveOnMarkerPress={false}
         onLayout={handleLayout}
         {...rest}
+        scrollEnabled={drawingEnabled ? false : (rest.scrollEnabled ?? true)}
+        zoomEnabled={drawingEnabled ? false : (rest.zoomEnabled ?? true)}
+        rotateEnabled={drawingEnabled ? false : (rest.rotateEnabled ?? true)}
+        onPanDrag={drawingEnabled ? handleDrawEvent : rest.onPanDrag}
+        onPress={drawingEnabled ? handleDrawEvent : rest.onPress}
       >
+        {heatmapVisual ? (
+          <Heatmap
+            key={`heatmap-${activeHeatmap}`}
+            points={heatmapPoints}
+            gradient={{
+              colorMapSize: 256,
+              colors: heatmapVisual.colors,
+              startPoints: heatmapVisual.startPoints,
+            }}
+            radius={heatmapVisual.radius}
+            opacity={heatmapVisual.opacity}
+          />
+        ) : null}
+
+        {terrainCells.map((cell) => (
+          <Polygon
+            key={cell.id}
+            coordinates={cell.coordinates}
+            fillColor={cell.fillColor}
+            strokeColor={cell.strokeColor}
+            strokeWidth={0.5}
+            zIndex={2}
+          />
+        ))}
+
+        {cycleways.map((coordinates, index) => (
+          <Polyline
+            key={`cycleway-${index}`}
+            coordinates={coordinates}
+            strokeColor="rgba(46, 134, 171, 0.92)"
+            strokeWidth={4}
+            lineCap="round"
+            lineJoin="round"
+            lineDashPattern={[10, 7]}
+            zIndex={3}
+          />
+        ))}
+
         {showMarker && (
           <Marker
             coordinate={{ latitude, longitude }}
             anchor={{ x: 0.5, y: 0.5 }}
+            zIndex={10}
           >
             <View style={styles.markerOuter}>
               <View style={styles.markerInner} />
@@ -171,8 +442,158 @@ export function GoogleMap({
             strokeWidth={5}
             lineCap="round"
             lineJoin="round"
+            zIndex={4}
           />
         )}
+
+        {draftCoordinates.length > 0 && (
+          <>
+            <Polyline
+              coordinates={draftCoordinates}
+              strokeColor="rgba(227, 79, 30, 0.18)"
+              strokeWidth={16}
+              lineCap="round"
+              lineJoin="round"
+              zIndex={7}
+            />
+            <Polyline
+              coordinates={draftCoordinates}
+              strokeColor={isDark ? '#0B0B0F' : '#FFFFFF'}
+              strokeWidth={9}
+              lineCap="round"
+              lineJoin="round"
+              zIndex={8}
+            />
+            <Polyline
+              coordinates={draftCoordinates}
+              strokeColor="#FF6A2B"
+              strokeWidth={4.5}
+              lineCap="round"
+              lineJoin="round"
+              zIndex={9}
+            />
+            {draftStart ? (
+              <Marker
+                coordinate={draftStart}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={12}
+              >
+                <View style={styles.draftStart}>
+                  <View style={styles.draftStartDot} />
+                </View>
+              </Marker>
+            ) : null}
+            {draftTip && draftCoordinates.length > 1 ? (
+              <Marker
+                coordinate={draftTip}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={13}
+              >
+                <View style={styles.draftTip} />
+              </Marker>
+            ) : null}
+          </>
+        )}
+
+        {plannedCoordinates.length > 1 && (
+          <>
+            <Polyline
+              coordinates={plannedCoordinates}
+              strokeColor={
+                isReferenceRoute
+                  ? 'rgba(227, 79, 30, 0.14)'
+                  : 'rgba(227, 79, 30, 0.22)'
+              }
+              strokeWidth={isReferenceRoute ? 13 : 18}
+              lineCap="round"
+              lineJoin="round"
+              zIndex={7}
+            />
+            <Polyline
+              coordinates={plannedCoordinates}
+              strokeColor={
+                isReferenceRoute
+                  ? 'rgba(11, 11, 15, 0.55)'
+                  : isDark
+                    ? '#0B0B0F'
+                    : '#FFFFFF'
+              }
+              strokeWidth={isReferenceRoute ? 7 : 10}
+              lineCap="round"
+              lineJoin="round"
+              zIndex={8}
+            />
+            <Polyline
+              coordinates={plannedCoordinates}
+              strokeColor={isReferenceRoute ? '#F97316' : '#E34F1E'}
+              strokeWidth={isReferenceRoute ? 3.5 : 5}
+              lineCap="round"
+              lineJoin="round"
+              lineDashPattern={isReferenceRoute ? [12, 8] : undefined}
+              zIndex={9}
+            />
+            {!isReferenceRoute ? (
+              <Polyline
+                coordinates={plannedCoordinates}
+                strokeColor="rgba(255, 255, 255, 0.7)"
+                strokeWidth={1.4}
+                lineCap="round"
+                lineJoin="round"
+                zIndex={10}
+              />
+            ) : null}
+            {showPlannedEndpoints && plannedStart ? (
+              <Marker
+                coordinate={plannedStart}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={14}
+              >
+                <View style={styles.planStart}>
+                  <View style={styles.planStartDot} />
+                </View>
+              </Marker>
+            ) : null}
+            {showPlannedEndpoints && plannedEnd ? (
+              <Marker
+                coordinate={plannedEnd}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={14}
+              >
+                <View style={styles.planEnd}>
+                  <Ionicons name="flag" size={12} color="#FFFFFF" />
+                </View>
+              </Marker>
+            ) : null}
+          </>
+        )}
+
+        {generatedPois.map((poi) => (
+          <Marker
+            key={poi.id}
+            coordinate={{
+              latitude: poi.latitude,
+              longitude: poi.longitude,
+            }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            title={poi.title}
+            description={poi.category}
+            zIndex={5}
+          >
+            <View style={styles.poiMarker}>
+              <Ionicons name={poi.icon} size={12} color="#FFFFFF" />
+            </View>
+          </Marker>
+        ))}
+
+        {pois?.map((poi, index) => (
+          <Marker
+            key={`poi-${index}-${poi.latitude}-${poi.longitude}`}
+            coordinate={{ latitude: poi.latitude, longitude: poi.longitude }}
+            title={poi.title}
+            description={poi.category}
+            zIndex={6}
+          />
+        ))}
       </MapView>
     </View>
   );
@@ -196,5 +617,88 @@ const createStyles = (isDark: boolean) =>
       height: 10,
       borderRadius: 5,
       backgroundColor: '#007AFF',
+    },
+    draftStart: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      borderWidth: 3,
+      borderColor: '#FFFFFF',
+      backgroundColor: '#E34F1E',
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.32,
+      shadowRadius: 5,
+      elevation: 5,
+    },
+    draftStartDot: {
+      flex: 1,
+      margin: 4,
+      borderRadius: 4,
+      backgroundColor: '#FFFFFF',
+    },
+    draftTip: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 3,
+      borderColor: '#FFFFFF',
+      backgroundColor: '#FF6A2B',
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.35,
+      shadowRadius: 6,
+      elevation: 6,
+    },
+    planStart: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+      backgroundColor: '#FFFFFF',
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.32,
+      shadowRadius: 6,
+      elevation: 6,
+    },
+    planStartDot: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: '#E34F1E',
+    },
+    planEnd: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+      backgroundColor: '#E34F1E',
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.35,
+      shadowRadius: 6,
+      elevation: 6,
+    },
+    poiMarker: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+      backgroundColor: '#E34F1E',
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.28,
+      shadowRadius: 4,
+      elevation: 4,
     },
   });

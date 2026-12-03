@@ -3,21 +3,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { GoogleMap } from '@/components/map/GoogleMap';
+import { MapLayersSheet } from '@/components/map/layers/MapLayersSheet';
 import { sportIcons } from '@/components/Record/icons';
 import {
   useActivityFormColors,
   type ActivityFormPalette,
 } from '@/constants/activityFormTheme';
+import { MAP_STYLE_OPTIONS } from '@/constants/mapLayers';
 import {
-  MAP_TYPE_OPTIONS,
   SPORT_LABELS,
   getSportFromTrackingType,
 } from '@/constants/activityOptions';
-import type { ActivityMapType } from '@/types/activity';
+import { useMapSettings } from '@/providers/MapSettingsProvider';
 import type { SportId } from '@/types/record';
 import type { RunPayload } from '@/types/run';
 import { calculatePace, formatTime } from '@/utils/runUtils';
-import { SelectOptionSheet } from './SelectOptionSheet';
 
 interface ActivitySummaryCardProps {
   run: RunPayload;
@@ -51,8 +51,8 @@ export function ActivitySummaryCard({
 }: ActivitySummaryCardProps) {
   const colors = useActivityFormColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [mapType, setMapType] = useState<ActivityMapType>('standard');
-  const [isMapSheetVisible, setIsMapSheetVisible] = useState(false);
+  const { settings } = useMapSettings();
+  const [isLayersVisible, setIsLayersVisible] = useState(false);
 
   const sport = selectedSport ?? getSportFromTrackingType(sourceType);
   const SportIcon = sportIcons[sport];
@@ -75,8 +75,8 @@ export function ActivitySummaryCard({
   }, [route]);
 
   const mapTypeOption =
-    MAP_TYPE_OPTIONS.find((option) => option.value === mapType) ??
-    MAP_TYPE_OPTIONS[0];
+    MAP_STYLE_OPTIONS.find((option) => option.id === settings.mapStyle) ??
+    MAP_STYLE_OPTIONS[0];
 
   return (
     <View style={styles.card}>
@@ -122,13 +122,13 @@ export function ActivitySummaryCard({
             zoom={15}
             route={route}
             routeColor={colors.accent}
-            mapType={mapType}
             scrollEnabled={false}
             zoomEnabled={false}
             rotateEnabled={false}
             pitchEnabled={false}
             toolbarEnabled={false}
             style={styles.map}
+            useGlobalMapSettings
           />
         ) : (
           <View style={styles.mapPlaceholder}>
@@ -138,26 +138,22 @@ export function ActivitySummaryCard({
         )}
 
         <Pressable
-          onPress={() => setIsMapSheetVisible(true)}
+          onPress={() => setIsLayersVisible(true)}
           style={({ pressed }) => [
             styles.mapTypeButton,
             pressed && styles.mapTypeButtonPressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Alterar tipo de mapa"
+          accessibilityLabel="Alterar mapa, heatmaps e camadas"
         >
           <Ionicons name="layers-outline" size={13} color="#FFFFFF" />
           <Text style={styles.mapTypeText}>{mapTypeOption.label}</Text>
         </Pressable>
       </View>
 
-      <SelectOptionSheet
-        visible={isMapSheetVisible}
-        title="Tipo de mapa"
-        options={MAP_TYPE_OPTIONS}
-        selectedValue={mapType}
-        onSelect={(value) => setMapType(value as ActivityMapType)}
-        onClose={() => setIsMapSheetVisible(false)}
+      <MapLayersSheet
+        visible={isLayersVisible}
+        onClose={() => setIsLayersVisible(false)}
       />
     </View>
   );

@@ -9,6 +9,7 @@ export interface ProfilePalette {
   textSecondary: string;
   accent: string;
   accentText: string;
+  achievement: string;
   flame: string;
 }
 
@@ -21,6 +22,7 @@ export const ProfileDarkColors: ProfilePalette = {
   textSecondary: '#8E8E93',
   accent: '#D2FF1F',
   accentText: '#000000',
+  achievement: '#04FC5C',
   flame: '#FF9D00',
 };
 
@@ -33,6 +35,7 @@ export const ProfileLightColors: ProfilePalette = {
   textSecondary: '#6B7280',
   accent: '#A3D900',
   accentText: '#000000',
+  achievement: '#04C95B',
   flame: '#FF9D00',
 };
 

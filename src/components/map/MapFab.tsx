@@ -1,25 +1,41 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Animated } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, Pressable, Animated } from 'react-native';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useMapColors, type MapPalette } from '@/constants/mapTheme';
+import { useMapSettings } from '@/providers/MapSettingsProvider';
 
-export const MapFab = () => {
+interface MapFabProps {
+  onOpenLayers?: () => void;
+  onCreateRoute?: () => void;
+}
+
+export const MapFab = ({ onOpenLayers, onCreateRoute }: MapFabProps = {}) => {
   const colors = useMapColors();
+  const { settings } = useMapSettings();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [active, setActive] = useState(false);
   const [visible, setVisible] = useState(false);
   const [animation] = useState(() => new Animated.Value(0));
+  const activeLayerCount =
+    settings.layers.length +
+    (settings.heatmap ? 1 : 0) +
+    (settings.terrain ? 1 : 0);
+
+  const closeFab = () => {
+    Animated.timing(animation, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      setActive(false);
+      setVisible(false);
+    });
+  };
 
   const toggleFab = () => {
     if (active) {
-      Animated.timing(animation, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }).start(() => {
-        setActive(false);
-        setVisible(false);
-      });
+      closeFab();
     } else {
       setActive(true);
       setVisible(true);
@@ -30,6 +46,19 @@ export const MapFab = () => {
         useNativeDriver: true,
       }).start();
     }
+  };
+
+  const handleOpenLayers = () => {
+    closeFab();
+    onOpenLayers?.();
+  };
+
+  const handleCreateRoute = () => {
+    closeFab();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
+      () => undefined
+    );
+    onCreateRoute?.();
   };
 
   const translateY1 = animation.interpolate({
@@ -70,10 +99,19 @@ export const MapFab = () => {
               },
             ]}
           >
-            <Ionicons name="layers" size={18} color={colors.textPrimary} />
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>1</Text>
-            </View>
+            <Pressable
+              style={styles.subFabButton}
+              onPress={handleOpenLayers}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir configurações e camadas do mapa"
+            >
+              <Ionicons name="layers" size={18} color={colors.textPrimary} />
+              {activeLayerCount > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{activeLayerCount}</Text>
+                </View>
+              ) : null}
+            </Pressable>
           </Animated.View>
 
           <Animated.View
@@ -97,7 +135,15 @@ export const MapFab = () => {
               },
             ]}
           >
-            <FontAwesome5 name="pencil-alt" size={18} color={colors.textPrimary} />
+            <Pressable
+              style={styles.subFabButton}
+              onPress={handleCreateRoute}
+              accessibilityRole="button"
+              accessibilityLabel="Criar rota"
+              accessibilityHint="Inicia o desenho de uma nova rota no mapa"
+            >
+              <FontAwesome5 name="pencil-alt" size={18} color={colors.textPrimary} />
+            </Pressable>
           </Animated.View>
         </>
       )}
@@ -147,6 +193,13 @@ const createStyles = (colors: MapPalette) =>
       alignItems: 'center',
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    subFabButton: {
+      width: '100%',
+      height: '100%',
+      borderRadius: 24,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     badge: {
       position: 'absolute',

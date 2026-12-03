@@ -26,9 +26,10 @@ export interface ExpandedRunStats {
   heartRate?: number;
 }
 
-interface ExpandedRunViewProps {
+type ExpandedRunViewProps = {
   center: [number, number];
   route: [number, number][];
+  plannedRoute?: [number, number][];
   showMarker: boolean;
   isPaused: boolean;
   stats: ExpandedRunStats;
@@ -37,7 +38,10 @@ interface ExpandedRunViewProps {
   onResume: () => void;
   onFinish: () => void | Promise<void>;
   onDiscard: () => void;
-}
+  onOpenLayers?: () => void;
+  onCreateRoute?: () => void;
+  onOpenControls?: () => void;
+};
 
 interface StatItem {
   id: string;
@@ -49,6 +53,7 @@ interface StatItem {
 export function ExpandedRunView({
   center,
   route,
+  plannedRoute,
   showMarker,
   isPaused,
   stats,
@@ -57,6 +62,9 @@ export function ExpandedRunView({
   onResume,
   onFinish,
   onDiscard,
+  onOpenLayers,
+  onCreateRoute,
+  onOpenControls,
 }: ExpandedRunViewProps) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -136,8 +144,12 @@ export function ExpandedRunView({
           center={center}
           zoom={17}
           route={route}
+          plannedRoute={plannedRoute}
+          plannedRouteVariant="reference"
+          showPlannedEndpoints={false}
           showMarker={showMarker}
           style={styles.map}
+          useGlobalMapSettings
         />
 
         <View style={[styles.mapHeader, { top: Math.max(insets.top, 20) + 10 }]}>
@@ -152,20 +164,56 @@ export function ExpandedRunView({
             <Ionicons name="arrow-back" size={20} color={colors.mapControlIcon} />
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.mapButton}
-            activeOpacity={0.8}
-            onPress={handleOptions}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Opções da corrida"
-          >
-            <Ionicons
-              name="ellipsis-vertical"
-              size={20}
-              color={colors.mapControlIcon}
-            />
-          </TouchableOpacity>
+          <View style={styles.mapActions}>
+            {onCreateRoute ? (
+              <TouchableOpacity
+                style={styles.mapButton}
+                activeOpacity={0.8}
+                onPress={onCreateRoute}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Criar rota"
+              >
+                <Ionicons
+                  name="pencil-outline"
+                  size={19}
+                  color={colors.mapControlIcon}
+                />
+              </TouchableOpacity>
+            ) : null}
+
+            {onOpenLayers ? (
+              <TouchableOpacity
+                style={styles.mapButton}
+                activeOpacity={0.8}
+                onPress={onOpenLayers}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Abrir configurações do mapa"
+              >
+                <Ionicons
+                  name="layers-outline"
+                  size={20}
+                  color={colors.mapControlIcon}
+                />
+              </TouchableOpacity>
+            ) : null}
+
+            <TouchableOpacity
+              style={styles.mapButton}
+              activeOpacity={0.8}
+              onPress={onOpenControls ?? handleOptions}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Opções e controles da corrida"
+            >
+              <Ionicons
+                name="ellipsis-vertical"
+                size={20}
+                color={colors.mapControlIcon}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
@@ -264,6 +312,11 @@ const createStyles = (colors: ActiveRunPalette) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+    },
+    mapActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
     },
     mapButton: {
       width: 42,

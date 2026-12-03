@@ -1,8 +1,22 @@
-import React, { useMemo, useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter as useExpoRouter } from 'expo-router';
 import { useSocialColors, type SocialPalette } from '@/constants/socialTheme';
 import type { ActivityPost } from '@/types/social';
-import { toggleLike, toggleSave } from '@/services/api/socialService';
+import { deletePost, toggleLike, toggleSave } from '@/services/api/socialService';
+import { PostVideo } from './PostVideo';
+import { PostOptionsSheet } from './PostOptionsSheet';
+import { CommentsSheet } from './CommentsSheet';
+import { HexBadge } from '@/components/ui/HexBadge';
 import {
   BookmarkIcon,
   CommentIcon,
@@ -18,8 +32,13 @@ interface ActivityPostCardProps {
   onAuthorPress?: () => void;
   onChallengePress?: () => void;
   onCommentPress?: () => void;
+  onPostPress?: () => void;
   onSharePress?: () => void;
-  onMorePress?: () => void;
+  onDeleted?: (postId: string) => void;
+  showFollowControl?: boolean;
+  isFollowing?: boolean;
+  followLoading?: boolean;
+  onFollowPress?: () => void;
 }
 
 function formatKudos(count: number) {
@@ -31,19 +50,125 @@ export function ActivityPostCard({
   onAuthorPress,
   onChallengePress,
   onCommentPress,
+  onPostPress,
   onSharePress,
-  onMorePress,
+  onDeleted,
+  showFollowControl = false,
+  isFollowing = false,
+  followLoading = false,
+  onFollowPress,
 }: ActivityPostCardProps) {
   const colors = useSocialColors();
+  const postRouter = useExpoRouter();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [hasGivenKudos, setHasGivenKudos] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+  const [hasGivenKudos, setHasGivenKudos] = useState(Boolean(post.likedByViewer));
+  const [kudosCount, setKudosCount] = useState(post.kudos.count);
+  const [isSaved, setIsSaved] = useState(Boolean(post.savedByViewer));
+  const [commentsCount, setCommentsCount] = useState(post.comments ?? 0);
+  const [commentsVisible, setCommentsVisible] = useState(false);
+  const [optionsVisible, setOptionsVisible] = useState(false);
 
-  const kudosCount = post.kudos.count + (hasGivenKudos ? 1 : 0);
+  useEffect(() => {
+    setHasGivenKudos(Boolean(post.likedByViewer));
+    setKudosCount(post.kudos.count);
+  }, [post.id, post.likedByViewer, post.kudos.count]);
+
+  useEffect(() => {
+    setIsSaved(Boolean(post.savedByViewer));
+  }, [post.id, post.savedByViewer]);
+
+  useEffect(() => {
+    setCommentsCount(post.comments ?? 0);
+  }, [post.id, post.comments]);
+
+  const stats = post.stats ?? [];
+  const imageUrls = post.imageUrls ?? [];
+  const videoUrls = post.videoUrls ?? [];
+  const hasStats = stats.length > 0 || typeof post.achievements === 'number';
   const subtitle = [post.timeLabel, post.location].filter(Boolean).join(' · ');
 
+  const handleToggleLike = useCallback(async () => {
+    const next = !hasGivenKudos;
+    const previousCount = kudosCount;
+
+    setHasGivenKudos(next);
+    setKudosCount(Math.max(0, previousCount + (next ? 1 : -1)));
+
+    try {
+      const result = await toggleLike(post.id);
+      if (typeof result?.liked === 'boolean') setHasGivenKudos(result.liked);
+      if (typeof result?.likes === 'number') setKudosCount(result.likes);
+    } catch {
+      setHasGivenKudos(!next);
+      setKudosCount(previousCount);
+    }
+  }, [hasGivenKudos, kudosCount, post.id]);
+
+  const handleToggleSave = useCallback(async () => {
+    const next = !isSaved;
+    setIsSaved(next);
+
+    try {
+      const result = await toggleSave(post.id);
+      if (typeof result?.saved === 'boolean') setIsSaved(result.saved);
+    } catch {
+      setIsSaved(!next);
+    }
+  }, [isSaved, post.id]);
+
+  const handleOpenComments = useCallback(() => {
+    if (onCommentPress) {
+      onCommentPress();
+      return;
+    }
+    setCommentsVisible(true);
+  }, [onCommentPress]);
+
+  const handleShare = useCallback(async () => {
+    if (onSharePress) {
+      onSharePress();
+      return;
+    }
+
+    try {
+      await Share.share({
+        message: `${post.author.name} no Rota: ${post.title}`,
+      });
+    } catch {
+      // compartilhamento cancelado
+    }
+  }, [onSharePress, post.author.name, post.title]);
+
+  const handleDelete = useCallback(() => {
+    setOptionsVisible(false);
+    Alert.alert(
+      'Excluir publicação',
+      'Essa ação não pode ser desfeita. Deseja continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deletePost(post.id);
+              onDeleted?.(post.id);
+            } catch {
+              Alert.alert('Erro', 'Não foi possível excluir a publicação.');
+            }
+          },
+        },
+      ],
+    );
+  }, [onDeleted, post.id]);
+
   return (
-    <View style={styles.container}>
+    <TouchableOpacity
+      style={styles.container}
+      activeOpacity={onPostPress ? 0.9 : 1}
+      onPress={onPostPress}
+      disabled={!onPostPress}
+    >
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.authorButton}
@@ -54,11 +179,17 @@ export function ActivityPostCard({
           accessibilityLabel={`Ver perfil de ${post.author.name}`}
         >
           <View style={styles.avatarWrapper}>
-            <Image
-              source={{ uri: post.author.avatarUrl }}
-              style={styles.avatar}
-              resizeMode="cover"
-            />
+            {post.author.avatarUrl ? (
+              <Image
+                source={{ uri: post.author.avatarUrl }}
+                style={styles.avatar}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Ionicons name="person" size={22} color={colors.textSecondary} />
+              </View>
+            )}
             {post.author.verified && (
               <View style={styles.verifiedBadge}>
                 <VerifiedIcon size={10} color={colors.verifiedText} />
@@ -67,9 +198,25 @@ export function ActivityPostCard({
           </View>
 
           <View style={styles.authorInfo}>
-            <Text style={styles.authorName} numberOfLines={1}>
-              {post.author.name}
-            </Text>
+            <View style={styles.authorNameRow}>
+              <Text style={styles.authorName} numberOfLines={1}>
+                {post.author.name}
+              </Text>
+              {showFollowControl && !post.isOwn && (
+                <TouchableOpacity
+                  style={[styles.miniFollowButton, isFollowing && styles.miniFollowingButton]}
+                  activeOpacity={0.7}
+                  onPress={onFollowPress}
+                  disabled={followLoading}
+                  accessibilityRole="button"
+                  accessibilityLabel={isFollowing ? 'Seguindo autor' : 'Seguir autor'}
+                >
+                  <Text style={[styles.miniFollowText, isFollowing && styles.miniFollowingText]}>
+                    {isFollowing ? 'Seguindo' : 'Seguir'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
             <Text style={styles.subtitle} numberOfLines={1}>
               {subtitle}
             </Text>
@@ -79,10 +226,9 @@ export function ActivityPostCard({
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={onMorePress}
-          disabled={!onMorePress}
+          onPress={() => setOptionsVisible(true)}
           hitSlop={8}
-          accessibilityRole={onMorePress ? 'button' : undefined}
+          accessibilityRole="button"
           accessibilityLabel="Mais opções da atividade"
         >
           <MoreIcon size={20} color={colors.textSecondary} />
@@ -91,32 +237,36 @@ export function ActivityPostCard({
 
       <Text style={styles.title}>{post.title}</Text>
 
-      <View style={styles.stats}>
-        {post.stats.map((stat, index) => (
-          <React.Fragment key={stat.id}>
-            {index > 0 && <View style={styles.statDivider} />}
-            <View style={styles.stat}>
-              <Text style={styles.statLabel}>{stat.label}</Text>
-              <Text style={styles.statValue} numberOfLines={1}>
-                {stat.value}
-              </Text>
-            </View>
-          </React.Fragment>
-        ))}
-
-        {typeof post.achievements === 'number' && (
-          <>
-            <View style={styles.statDivider} />
-            <View style={[styles.stat, styles.achievements]}>
-              <Text style={styles.statLabel}>Conquistas</Text>
-              <View style={styles.achievementValue}>
-                <TrophyIcon size={16} color={colors.trophy} />
-                <Text style={styles.statValue}>{post.achievements}</Text>
+      {hasStats && (
+        <View style={styles.stats}>
+          {stats.map((stat, index) => (
+            <React.Fragment key={stat.id}>
+              {index > 0 && <View style={styles.statDivider} />}
+              <View style={styles.stat}>
+                <Text style={styles.statLabel}>{stat.label}</Text>
+                <Text style={styles.statValue} numberOfLines={1}>
+                  {stat.value}
+                </Text>
               </View>
-            </View>
-          </>
-        )}
-      </View>
+            </React.Fragment>
+          ))}
+
+          {typeof post.achievements === 'number' && (
+            <>
+              {stats.length > 0 && <View style={styles.statDivider} />}
+              <View style={[styles.stat, styles.achievements]}>
+                <Text style={styles.statLabel}>Conquistas</Text>
+                <View style={styles.achievementValue}>
+                  <HexBadge size={24} color={colors.achievement} accessibilityLabel="Conquistas">
+                    <TrophyIcon size={12} color={colors.trophy} />
+                  </HexBadge>
+                  <Text style={styles.statValue}>{post.achievements}</Text>
+                </View>
+              </View>
+            </>
+          )}
+        </View>
+      )}
 
       {post.challenge && (
         <View style={styles.challenge}>
@@ -148,15 +298,39 @@ export function ActivityPostCard({
         </View>
       )}
 
-      {post.imageUrls.length > 0 && (
+      {imageUrls.length > 0 && (
         <View style={styles.imageGrid}>
-          {post.imageUrls.slice(0, 2).map((imageUrl, index) => (
-            <Image
-              key={`${post.id}-image-${index}`}
-              source={{ uri: imageUrl }}
-              style={[styles.image, post.imageUrls.length === 1 && styles.singleImage]}
-              resizeMode="cover"
-              accessibilityLabel={`Imagem ${index + 1} da atividade ${post.title}`}
+          {Array.from(
+            { length: Math.ceil(imageUrls.length / 2) },
+            (_, rowIndex) => imageUrls.slice(rowIndex * 2, rowIndex * 2 + 2),
+          ).map((row, rowIndex) => (
+            <View key={`${post.id}-image-row-${rowIndex}`} style={styles.imageRow}>
+              {row.map((imageUrl, index) => {
+                const imageIndex = rowIndex * 2 + index;
+                return (
+                  <Image
+                    key={`${post.id}-image-${imageIndex}`}
+                    source={{ uri: imageUrl }}
+                    style={[styles.image, imageUrls.length === 1 && styles.singleImage]}
+                    resizeMode="cover"
+                    accessibilityLabel={`Imagem ${imageIndex + 1} da atividade ${post.title}${
+                      /\.gif($|\?)/i.test(imageUrl) ? ' (GIF)' : ''
+                    }`}
+                  />
+                );
+              })}
+            </View>
+          ))}
+        </View>
+      )}
+
+      {videoUrls.length > 0 && (
+        <View style={styles.videos}>
+          {videoUrls.map((videoUrl, index) => (
+            <PostVideo
+              key={`${post.id}-video-${index}`}
+              uri={videoUrl}
+              accessibilityLabel={`Vídeo ${index + 1} da atividade ${post.title}`}
             />
           ))}
         </View>
@@ -183,15 +357,7 @@ export function ActivityPostCard({
           <TouchableOpacity
             style={[styles.action, hasGivenKudos && styles.actionActive]}
             activeOpacity={0.7}
-            onPress={async () => {
-              const next = !hasGivenKudos;
-              setHasGivenKudos(next);
-              try {
-                await toggleLike(post.id);
-              } catch {
-                setHasGivenKudos(!next);
-              }
-            }}
+            onPress={() => { void handleToggleLike(); }}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={hasGivenKudos ? 'Remover kudos' : 'Dar kudos'}
@@ -210,23 +376,30 @@ export function ActivityPostCard({
           <TouchableOpacity
             style={styles.action}
             activeOpacity={0.7}
-            onPress={onCommentPress}
-            disabled={!onCommentPress}
+            onPress={() => {
+              if (onCommentPress) {
+                onCommentPress();
+                return;
+              }
+              postRouter.push({
+                pathname: '/post/[id]',
+                params: { id: post.id },
+              });
+            }}
             hitSlop={6}
-            accessibilityRole={onCommentPress ? 'button' : undefined}
-            accessibilityLabel={`Comentários: ${post.comments}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Comentários: ${commentsCount}`}
           >
             <CommentIcon size={18} color={colors.textSecondary} />
-            <Text style={styles.actionCount}>{post.comments}</Text>
+            <Text style={styles.actionCount}>{formatKudos(commentsCount)}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.action, styles.iconAction]}
             activeOpacity={0.7}
-            onPress={onSharePress}
-            disabled={!onSharePress}
+            onPress={() => { void handleShare(); }}
             hitSlop={6}
-            accessibilityRole={onSharePress ? 'button' : undefined}
+            accessibilityRole="button"
             accessibilityLabel="Compartilhar atividade"
           >
             <ShareIcon size={18} color={colors.textSecondary} />
@@ -236,15 +409,7 @@ export function ActivityPostCard({
         <TouchableOpacity
           style={[styles.saveButton, isSaved && styles.saveButtonActive]}
           activeOpacity={0.7}
-          onPress={async () => {
-            const next = !isSaved;
-            setIsSaved(next);
-            try {
-              await toggleSave(post.id);
-            } catch {
-              setIsSaved(!next);
-            }
-          }}
+          onPress={() => { void handleToggleSave(); }}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={isSaved ? 'Remover dos salvos' : 'Salvar atividade'}
@@ -257,7 +422,36 @@ export function ActivityPostCard({
           />
         </TouchableOpacity>
       </View>
-    </View>
+
+      <PostOptionsSheet
+        visible={optionsVisible}
+        authorName={post.author.name}
+        isOwn={Boolean(post.isOwn)}
+        isSaved={isSaved}
+        onClose={() => setOptionsVisible(false)}
+        onOpenAuthor={() => {
+          setOptionsVisible(false);
+          onAuthorPress?.();
+        }}
+        onToggleSave={() => {
+          setOptionsVisible(false);
+          void handleToggleSave();
+        }}
+        onShare={() => {
+          setOptionsVisible(false);
+          void handleShare();
+        }}
+        onDelete={handleDelete}
+      />
+
+      <CommentsSheet
+        visible={commentsVisible}
+        postId={post.id}
+        initialCount={commentsCount}
+        onClose={() => setCommentsVisible(false)}
+        onCountChange={setCommentsCount}
+      />
+    </TouchableOpacity>
   );
 }
 
@@ -298,6 +492,11 @@ const createStyles = (colors: SocialPalette) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
+    avatarFallback: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surfaceElevated,
+    },
     verifiedBadge: {
       position: 'absolute',
       right: -2,
@@ -315,10 +514,38 @@ const createStyles = (colors: SocialPalette) =>
       flex: 1,
       gap: 3,
     },
+    authorNameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
     authorName: {
       color: colors.textPrimary,
       fontSize: 14,
       fontWeight: '600',
+      flexShrink: 1,
+    },
+    miniFollowButton: {
+      height: 26,
+      paddingHorizontal: 10,
+      borderRadius: 13,
+      backgroundColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    miniFollowingButton: {
+      backgroundColor: colors.surfaceElevated,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    miniFollowText: {
+      color: colors.accentText,
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    miniFollowingText: {
+      color: colors.textPrimary,
     },
     subtitle: {
       color: colors.textSecondary,
@@ -435,17 +662,23 @@ const createStyles = (colors: SocialPalette) =>
       fontWeight: '700',
     },
     imageGrid: {
+      gap: 8,
+    },
+    imageRow: {
       flexDirection: 'row',
       gap: 8,
     },
     image: {
       flex: 1,
-      height: 178,
+      height: 170,
       borderRadius: 14,
       backgroundColor: colors.surfaceElevated,
     },
     singleImage: {
       height: 220,
+    },
+    videos: {
+      gap: 8,
     },
     kudosRow: {
       flexDirection: 'row',

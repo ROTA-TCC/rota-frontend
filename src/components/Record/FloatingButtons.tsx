@@ -7,9 +7,11 @@ import { MapFab } from '../map/MapFab';
 
 type FloatingButtonsProps = {
   onBack?: () => void;
+  onOpenLayers?: () => void;
+  onCreateRoute?: () => void;
 };
 
-export default function FloatingButtons({ onBack }: FloatingButtonsProps) {
+export default function FloatingButtons({ onBack, onOpenLayers, onCreateRoute }: FloatingButtonsProps) {
   const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
   const topInset = insets?.top ? Math.max(insets.top, 20) : 40;
@@ -32,7 +34,7 @@ export default function FloatingButtons({ onBack }: FloatingButtonsProps) {
       </TouchableOpacity>
 
       <View style={styles.fabWrapper} pointerEvents="box-none">
-        <MapFab />
+        <MapFab onOpenLayers={onOpenLayers} onCreateRoute={onCreateRoute} />
       </View>
     </>
   );

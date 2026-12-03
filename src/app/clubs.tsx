@@ -20,7 +20,7 @@ import {
   type ClubFilter,
 } from '@/constants/mockClubs';
 import { listClubs, createClub } from '@/services/api/clubService';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { ClubsSkeleton } from '@/components/skeleton/ClubsSkeleton';
 import {
   useLeaderboardsColors,
   type LeaderboardsPalette,
@@ -100,7 +100,7 @@ export default function ClubsScreen() {
 
       return searchable.includes(query);
     });
-  }, [activeFilter, query]);
+  }, [activeFilter, clubs, query]);
 
   const hasActiveSearch = activeFilter !== 'Todos' || query.length > 0;
   const isFiltering = showAllClubs || hasActiveSearch;
@@ -300,116 +300,122 @@ export default function ClubsScreen() {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.searchBox, isSearchFocused && styles.searchBoxFocused]}>
-          <Ionicons name="search" size={16} color={colors.textSecondary} />
-          <TextInput
-            style={styles.searchInput}
-            value={search}
-            onChangeText={setSearch}
-            onFocus={() => setIsSearchFocused(true)}
-            onBlur={() => setIsSearchFocused(false)}
-            placeholder="Buscar por nome, cidade ou estilo..."
-            placeholderTextColor={colors.textSecondary}
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-            accessibilityLabel="Buscar clubes"
-          />
-          {!!search && (
-            <Pressable
-              onPress={() => setSearch('')}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Limpar busca"
-            >
-              <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
-            </Pressable>
-          )}
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filtersScroll}
-          contentContainerStyle={styles.filters}
-          keyboardShouldPersistTaps="handled"
-        >
-          {FILTERS.map((filter) => {
-            const isActive = activeFilter === filter.id;
-
-            return (
-              <Pressable
-                key={filter.id}
-                onPress={() => setActiveFilter(filter.id)}
-                style={[styles.filterPill, isActive && styles.filterPillActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                accessibilityLabel={`Filtrar por ${filter.label}`}
-              >
-                <MaterialCommunityIcons
-                  name={filter.icon}
-                  size={13}
-                  color={isActive ? colors.accentText : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    isActive && styles.filterPillTextActive,
-                  ]}
+        {loading ? (
+          <ClubsSkeleton />
+        ) : (
+          <>
+            <View style={[styles.searchBox, isSearchFocused && styles.searchBoxFocused]}>
+              <Ionicons name="search" size={16} color={colors.textSecondary} />
+              <TextInput
+                style={styles.searchInput}
+                value={search}
+                onChangeText={setSearch}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setIsSearchFocused(false)}
+                placeholder="Buscar por nome, cidade ou estilo..."
+                placeholderTextColor={colors.textSecondary}
+                returnKeyType="search"
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Buscar clubes"
+              />
+              {!!search && (
+                <Pressable
+                  onPress={() => setSearch('')}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Limpar busca"
                 >
-                  {filter.label}
+                  <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                </Pressable>
+              )}
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filtersScroll}
+              contentContainerStyle={styles.filters}
+              keyboardShouldPersistTaps="handled"
+            >
+              {FILTERS.map((filter) => {
+                const isActive = activeFilter === filter.id;
+
+                return (
+                  <Pressable
+                    key={filter.id}
+                    onPress={() => setActiveFilter(filter.id)}
+                    style={[styles.filterPill, isActive && styles.filterPillActive]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    accessibilityLabel={`Filtrar por ${filter.label}`}
+                  >
+                    <MaterialCommunityIcons
+                      name={filter.icon}
+                      size={13}
+                      color={isActive ? colors.accentText : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        isActive && styles.filterPillTextActive,
+                      ]}
+                    >
+                      {filter.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <LinearGradient
+              colors={[colors.cardAlt, colors.card] as const}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.createBanner}
+            >
+              <View style={styles.createBannerInfo}>
+                <Text style={styles.createBannerTitle}>Crie o seu próprio clube</Text>
+                <Text style={styles.createBannerSub}>
+                  Organize treinos, crie desafios e convide a sua comunidade.
                 </Text>
+              </View>
+
+              <Pressable
+                onPress={handleCreateClub}
+                style={({ pressed }) => [
+                  styles.createButton,
+                  pressed && styles.createButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Criar novo clube"
+              >
+                <Ionicons name="add" size={14} color={colors.accentText} />
+                <Text style={styles.createButtonText}>Criar</Text>
               </Pressable>
-            );
-          })}
-        </ScrollView>
+            </LinearGradient>
 
-        <LinearGradient
-          colors={[colors.cardAlt, colors.card] as const}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.createBanner}
-        >
-          <View style={styles.createBannerInfo}>
-            <Text style={styles.createBannerTitle}>Crie o seu próprio clube</Text>
-            <Text style={styles.createBannerSub}>
-              Organize treinos, crie desafios e convide a sua comunidade.
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={handleCreateClub}
-            style={({ pressed }) => [
-              styles.createButton,
-              pressed && styles.createButtonPressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Criar novo clube"
-          >
-            <Ionicons name="add" size={14} color={colors.accentText} />
-            <Text style={styles.createButtonText}>Criar</Text>
-          </Pressable>
-        </LinearGradient>
-
-        {isFiltering
-          ? renderSection(hasActiveSearch ? 'Resultados' : 'Todos os clubes', filteredClubs)
-          : (
-            <>
-              {renderSection(
-                'Destaques da Semana',
-                clubs.filter((club) => (club as any).featured),
-                handleShowAll
+            {isFiltering
+              ? renderSection(hasActiveSearch ? 'Resultados' : 'Todos os clubes', filteredClubs)
+              : (
+                <>
+                  {renderSection(
+                    'Destaques da Semana',
+                    clubs.filter((club) => (club as any).featured),
+                    handleShowAll
+                  )}
+                  {renderSection(
+                    'Populares em São Paulo',
+                    clubs.filter((club) => (club as any).popular)
+                  )}
+                  {renderSection(
+                    'Recomendados para o seu pace',
+                    clubs.filter((club) => (club as any).recommended)
+                  )}
+                </>
               )}
-              {renderSection(
-                'Populares em São Paulo',
-                clubs.filter((club) => (club as any).popular)
-              )}
-              {renderSection(
-                'Recomendados para o seu pace',
-                clubs.filter((club) => (club as any).recommended)
-              )}
-            </>
-          )}
+          </>
+        )}
       </ScrollView>
 
       <Modal visible={createVisible} animationType="slide" transparent onRequestClose={() => setCreateVisible(false)}>

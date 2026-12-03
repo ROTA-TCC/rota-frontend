@@ -45,10 +45,11 @@
       "expo-web-browser",
       "expo-secure-store",
       "react-native-maps",
+      "expo-video",
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Rota precisa acessar suas fotos para anexar mídias à atividade."
+          "photosPermission": "O Rota precisa acessar suas fotos, GIFs e vídeos para anexar mídias à atividade."
         }
       ]
     ],

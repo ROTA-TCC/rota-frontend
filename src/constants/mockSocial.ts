@@ -27,6 +27,7 @@ export const communityActivityPost: ActivityPost = {
     'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=800',
     'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&q=80&w=800',
   ],
+  videoUrls: [],
   kudos: {
     count: 49,
     avatarUrls: [
@@ -63,6 +64,7 @@ export const profileActivityPost: ActivityPost = {
     'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&q=80&w=800',
     'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=800',
   ],
+  videoUrls: [],
   kudos: {
     count: 128,
     avatarUrls: [
