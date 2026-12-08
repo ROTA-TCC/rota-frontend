@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as KeepAwake from 'expo-keep-awake';
 import { GoogleMap } from '@/components/map/GoogleMap';
@@ -22,12 +22,14 @@ import { readCountdownTimer } from '@/services/countdownTimerSetting';
 import { haptic, playAppSound, speak } from '@/services/feedback';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 import { getRunTypeFromTrackingType } from '@/constants/runTypes';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
 
 export default function ActiveRunScreen() {
   const t = useT();
+  const { toast } = useFeedback();
   const { type } = useLocalSearchParams<{ type: string }>();
   const router = useRouter();
   const { isDark } = useTheme();
@@ -65,6 +67,7 @@ export default function ActiveRunScreen() {
     durationSeconds,
     distanceMeters,
     currentSpeedMps,
+    liveSegments,
   } = useRunTracker();
 
   // Configurações aplicadas ao vivo
@@ -165,8 +168,16 @@ export default function ActiveRunScreen() {
   const handleFinish = () => {
     const payload = finishRecording();
 
-    if (!payload || payload.trackpoints.length < 2) {
-      Alert.alert('Corrida muito curta', 'Não há pontos suficientes para salvar esta atividade.');
+    if (
+      !payload ||
+      !Number.isFinite(payload.durationSeconds) ||
+      payload.durationSeconds < 1 ||
+      payload.trackpoints.length < 2
+    ) {
+      toast.warning(
+        'Registre pelo menos um segundo e pontos de GPS suficientes para salvar esta atividade.',
+        'Corrida muito curta'
+      );
       return;
     }
 
@@ -290,12 +301,13 @@ export default function ActiveRunScreen() {
               }}
               onOpenSettings={() => {
                 setIsControlsVisible(false);
-                router.push('/settings');
+                router.push('/general-settings');
               }}
               onOpenSmartwatch={() => {
                 setIsControlsVisible(false);
                 setIsSmartwatchVisible(true);
               }}
+              liveSegments={liveSegments}
             />
           ) : null}
         </>

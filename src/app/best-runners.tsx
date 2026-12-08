@@ -26,7 +26,13 @@ import {
 } from '@/services/api/rankingService';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { ClubSheet } from '@/components/leaderboards/ClubSheet';
-import { type ActiveClub, readActiveClub, writeActiveClub } from '@/services/activeClubSetting';
+import {
+  type ActiveClub,
+  readActiveClub,
+  readClubMembersOnly,
+  writeActiveClub,
+  writeClubMembersOnly,
+} from '@/services/activeClubSetting';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
 
@@ -69,6 +75,7 @@ export default function BestRunnersScreen() {
 
   const [clubSheetVisible, setClubSheetVisible] = useState(false);
   const [activeClub, setActiveClub] = useState<ActiveClub | null>(null);
+  const [clubMembersOnly, setClubMembersOnly] = useState(false);
   const [clubToast, setClubToast] = useState('');
   const clubToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -81,9 +88,11 @@ export default function BestRunnersScreen() {
   useEffect(() => {
     let active = true;
 
-    readActiveClub()
-      .then((club) => {
-        if (active) setActiveClub(club);
+    Promise.all([readActiveClub(), readClubMembersOnly()])
+      .then(([club, membersOnly]) => {
+        if (!active) return;
+        setActiveClub(club);
+        setClubMembersOnly(membersOnly);
       })
       .catch(() => {});
 
@@ -98,6 +107,8 @@ export default function BestRunnersScreen() {
     };
   }, []);
 
+  const clubId = clubMembersOnly && activeClub?.id ? activeClub.id : undefined;
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -109,17 +120,27 @@ export default function BestRunnersScreen() {
             period: API_PERIOD[activePeriod],
             category: API_CATEGORY[activeCategory],
             search: debouncedSearch || undefined,
+            clubId,
             compare: 'week',
             limit: 50,
             offset: 0,
           }),
-          getRankingMe({ period: API_PERIOD[activePeriod] }),
+          getRankingMe({ period: API_PERIOD[activePeriod] }).catch(() => null),
         ]);
         if (!active) return;
-        setRunners(Array.isArray(ranking?.members) ? ranking.members : []);
-        setMe(mine?.me ?? null);
+        const members = Array.isArray(ranking?.members) ? ranking.members : [];
+        setRunners(members);
+        if (clubId) {
+          const myUserId = mine?.me?.userId;
+          setMe(members.find((runner) => runner.userId === myUserId) ?? null);
+        } else {
+          setMe(mine?.me ?? null);
+        }
       } catch {
-        if (active) setRunners([]);
+        if (active) {
+          setRunners([]);
+          setMe(null);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -128,7 +149,7 @@ export default function BestRunnersScreen() {
     return () => {
       active = false;
     };
-  }, [activePeriod, activeCategory, debouncedSearch]);
+  }, [activePeriod, activeCategory, debouncedSearch, clubId]);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -152,6 +173,11 @@ export default function BestRunnersScreen() {
     setActiveClub(club);
     await writeActiveClub(club);
     showClubToast(club ? `${t('A competir por')} ${club.name}` : t('Sem clube ativo'));
+  };
+
+  const handleClubMembersOnlyChange = async (value: boolean) => {
+    setClubMembersOnly(value);
+    await writeClubMembersOnly(value);
   };
 
   const openProfile = (userId?: string) => {
@@ -386,6 +412,8 @@ export default function BestRunnersScreen() {
         activeClub={activeClub}
         onClose={() => setClubSheetVisible(false)}
         onApply={handleApplyClub}
+        clubMembersOnly={clubMembersOnly}
+        onClubMembersOnlyChange={handleClubMembersOnlyChange}
       />
 
       {clubToast ? (

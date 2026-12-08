@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -26,15 +25,9 @@ import {
   EFFORT_OPTIONS,
   HIDDEN_DETAILS_OPTIONS,
   SPORT_OPTIONS,
-  TAG_OPTIONS,
   VISIBILITY_OPTIONS,
   getSportFromTrackingType,
 } from '@/constants/activityOptions';
-import {
-  RUN_TYPE_OPTIONS,
-  getRunTypeFromTrackingType,
-  type RunType,
-} from '@/constants/runTypes';
 import {
   useActivityFormColors,
   type ActivityFormPalette,
@@ -42,15 +35,56 @@ import {
 import { useActivityDraft } from '@/providers/ActivityDraftProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { createRun } from '@/services/api/runService';
+import {
+  uploadPostImages,
+  uploadPostVideos,
+} from '@/services/api/socialService';
 import { readDefaultShoe, recordShoeUsage } from '@/services/shoeSetting';
 import { registerDistanceRecord } from '@/services/localRecords';
 import type { ActivityMedia, PublishedActivity } from '@/types/activity';
 import type { SportId } from '@/types/record';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
+
+type RunVisibility = 'public' | 'friends' | 'private';
+
+function toMediaUpload(item: ActivityMedia) {
+  return { uri: item.uri, fileName: item.fileName ?? undefined };
+}
+
+function isVideoMedia(item: ActivityMedia): boolean {
+  return item.type === 'video' || item.type === 'pairedVideo';
+}
+
+function getSaveErrorMessage(error: unknown): string {
+  const base = 'Não foi possível salvar sua atividade.';
+  let detail = '';
+
+  if (typeof error === 'object' && error !== null) {
+    const response = (
+      error as { response?: { data?: { message?: unknown } } }
+    ).response;
+    const serverMessage = response?.data?.message;
+
+    if (Array.isArray(serverMessage)) {
+      detail = serverMessage
+        .filter((message): message is string => typeof message === 'string')
+        .join(', ');
+    } else if (typeof serverMessage === 'string') {
+      detail = serverMessage;
+    }
+  }
+
+  if (!detail && error instanceof Error) detail = error.message;
+  if (detail) return `${base} ${detail}`;
+
+  return `${base} Verifique sua conexão e tente novamente.`;
+}
 
 export default function ActivityDetailsScreen() {
   const t = useT();
+  const { confirm, toast } = useFeedback();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
@@ -63,20 +97,16 @@ export default function ActivityDetailsScreen() {
   const [sport, setSport] = useState<SportId>(() =>
     getSportFromTrackingType(draft?.sourceType ?? 'RUN')
   );
-  const [runType, setRunType] = useState<RunType>(() =>
-    getRunTypeFromTrackingType(draft?.sourceType)
-  );
-  const [tag, setTag] = useState('Treino');
   const [effort, setEffort] = useState('Moderado');
   const [privateNotes, setPrivateNotes] = useState('');
   const [equipment, setEquipment] = useState<string[]>([]);
-  const [visibility, setVisibility] = useState('Público');
+  const [visibility, setVisibility] = useState<RunVisibility>('public');
   const [hiddenDetails, setHiddenDetails] = useState('none');
   const [muteActivity, setMuteActivity] = useState(false);
   const [media, setMedia] = useState<ActivityMedia[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleDiscard = useCallback(() => {
+  const handleDiscard = useCallback(async () => {
     if (isSaving) return;
 
     if (!draft) {
@@ -84,26 +114,22 @@ export default function ActivityDetailsScreen() {
       return;
     }
 
-    Alert.alert(
-      'Descartar atividade',
-      'Esta corrida será removida permanentemente e não será publicada.',
-      [
-        { text: 'Continuar editando', style: 'cancel' },
-        {
-          text: 'Descartar',
-          style: 'destructive',
-          onPress: () => {
-            clearDraft();
-            router.replace('/(tabs)/record');
-          },
-        },
-      ]
-    );
-  }, [clearDraft, draft, isSaving, router]);
+    const confirmed = await confirm({
+      title: 'Descartar atividade',
+      message: 'Esta corrida será removida permanentemente e não será publicada.',
+      confirmLabel: 'Descartar',
+      cancelLabel: 'Continuar editando',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    clearDraft();
+    router.replace('/(tabs)/record');
+  }, [clearDraft, confirm, draft, isSaving, router]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      handleDiscard();
+      void handleDiscard();
       return true;
     });
 
@@ -116,29 +142,58 @@ export default function ActivityDetailsScreen() {
     setIsSaving(true);
 
     try {
-      const created = await createRun({ ...draft.run, type: runType });
-      const isRecord = await registerDistanceRecord(
-        draft.run.distanceMeters
-      );
+      const uploadableMedia = muteActivity ? [] : media;
+      const imageMedia = uploadableMedia
+        .filter((item) => !isVideoMedia(item))
+        .slice(0, 4)
+        .map(toMediaUpload);
+      const videoMedia = uploadableMedia
+        .filter(isVideoMedia)
+        .slice(0, 4)
+        .map(toMediaUpload);
+
+      const [uploadedImages, uploadedVideos] = await Promise.all([
+        imageMedia.length > 0
+          ? uploadPostImages(imageMedia)
+          : Promise.resolve({ urls: [] as string[] }),
+        videoMedia.length > 0
+          ? uploadPostVideos(videoMedia)
+          : Promise.resolve({ urls: [] as string[] }),
+      ]);
+
+      const created = await createRun({
+        ...draft.run,
+        title: title.trim() || undefined,
+        description: description.trim() || undefined,
+        notes: privateNotes.trim() || undefined,
+        muteActivity,
+        visibility,
+        imageUrls: uploadedImages.urls,
+        videoUrls: uploadedVideos.urls,
+      });
+
+      if (!created?.id) {
+        throw new Error('A atividade foi enviada, mas não retornou um identificador.');
+      }
+
+      const isRecord = await registerDistanceRecord(draft.run.distanceMeters);
 
       // Tênis padrão: contabiliza km rodado (`kmUsed`) no tênis escolhido.
       try {
         const shoe = await readDefaultShoe();
         if (shoe) await recordShoeUsage(shoe.id, draft.run.distanceMeters);
       } catch {
-        // best-effort
+        // O uso do tênis não deve impedir a publicação da atividade.
       }
 
       const activity: PublishedActivity = {
-        id: created?.id ?? String(Date.now()),
+        id: created.id,
         run: draft.run,
-        sourceType: runType,
+        sourceType: draft.sourceType,
         createdAt: draft.createdAt,
         title: title.trim(),
         description: description.trim(),
         sport,
-        runType,
-        tag,
         effort,
         privateNotes: privateNotes.trim(),
         equipment,
@@ -155,12 +210,10 @@ export default function ActivityDetailsScreen() {
         pathname: '/activity/[id]',
         params: { id: activity.id },
       });
-    } catch {
+    } catch (error) {
+      toast.error(getSaveErrorMessage(error), 'Erro ao salvar');
+    } finally {
       setIsSaving(false);
-      Alert.alert(
-        'Erro ao salvar',
-        'Não foi possível publicar sua atividade. Verifique sua conexão e tente novamente.'
-      );
     }
   };
 
@@ -235,31 +288,11 @@ export default function ActivityDetailsScreen() {
                 />
 
                 <SelectField
-                  label={t("Tipo de corrida")}
-                  value={runType}
-                  options={RUN_TYPE_OPTIONS}
-                  onSelect={(value) => {
-                    const nextRunType = getRunTypeFromTrackingType(value);
-                    setRunType(nextRunType);
-                    setSport(getSportFromTrackingType(nextRunType));
-                  }}
-                  modalTitle="Tipo de corrida"
-                />
-
-                <SelectField
                   label={t("Tipo de esporte/atividade")}
                   value={sport}
                   options={SPORT_OPTIONS}
                   onSelect={(value) => setSport(value as SportId)}
                   modalTitle="Tipo de esporte/atividade"
-                />
-
-                <SelectField
-                  label={t("Tag de atividade")}
-                  value={tag}
-                  options={TAG_OPTIONS}
-                  onSelect={setTag}
-                  modalTitle="Tag de atividade"
                 />
 
                 <SelectField
@@ -297,7 +330,7 @@ export default function ActivityDetailsScreen() {
                   label={t("Quem pode ver")}
                   value={visibility}
                   options={VISIBILITY_OPTIONS}
-                  onSelect={setVisibility}
+                  onSelect={(value) => setVisibility(value as RunVisibility)}
                   modalTitle="Quem pode ver"
                 />
 

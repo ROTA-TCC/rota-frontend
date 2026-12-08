@@ -13,6 +13,7 @@ import {
 import { readAudioFrequency, type AudioFrequencyValue } from '@/services/audioFrequencySetting';
 import { haptic, playAppSound, speak } from '@/services/feedback';
 import { PRIVACY_SETTING_DEFAULTS, PRIVACY_SETTING_KEYS } from '@/services/privacySettings';
+import { computeLiveSegments, type LiveSegment } from '@/utils/liveSegments';
 
 /** Velocidade (m/s) abaixo da qual a pausa automática considera parada. */
 const AUTO_PAUSE_SPEED_THRESHOLD_MPS = 0.5;
@@ -366,6 +367,7 @@ export const useRunTracker = () => {
   }, []);
 
   const route = useMemo(() => trackpoints.map((pt) => [pt.latitude, pt.longitude] as [number, number]), [trackpoints]);
+  const liveSegments: LiveSegment[] = useMemo(() => computeLiveSegments(trackpoints), [trackpoints]);
   const calories = useMemo(() => Math.round((distance / 1000) * 60), [distance]);
 
   return {
@@ -381,6 +383,7 @@ export const useRunTracker = () => {
     currentLocation,
     currentSpeedMps,
     route,
+    liveSegments,
     startRecording,
     pauseRecording,
     resumeRecording,

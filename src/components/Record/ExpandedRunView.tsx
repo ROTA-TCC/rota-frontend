@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
 import {
-  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -17,6 +16,7 @@ import Animated, {
 import { GoogleMap } from '@/components/map/GoogleMap';
 import { useActiveRunColors, type ActiveRunPalette } from '@/constants/activeRunTheme';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 export interface ExpandedRunStats {
   time: string;
@@ -68,6 +68,7 @@ export function ExpandedRunView({
   onOpenControls,
 }: ExpandedRunViewProps) {
   const t = useT();
+  const { showDialog, confirm } = useFeedback();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const colors = useActiveRunColors();
@@ -111,32 +112,39 @@ export function ExpandedRunView({
   );
 
   const handleHistory = () => {
-    Alert.alert(
-      'Histórico da corrida',
-      `Tempo: ${stats.time}\nDistância: ${stats.distance} km\nRitmo médio: ${stats.pace} /km`
-    );
+    showDialog({
+      title: 'Histórico da corrida',
+      variant: 'info',
+      details: [
+        { label: 'Tempo', value: stats.time },
+        { label: 'Distância', value: `${stats.distance} km` },
+        { label: 'Ritmo médio', value: `${stats.pace} /km` },
+      ],
+      actions: [{ label: 'Fechar', style: 'cancel' }],
+    });
   };
 
-  const handleOptions = () => {
-    Alert.alert('Opções da corrida', 'Deseja descartar esta corrida?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Descartar corrida',
-        style: 'destructive',
-        onPress: onDiscard,
-      },
-    ]);
+  const handleOptions = async () => {
+    const confirmed = await confirm({
+      title: 'Opções da corrida',
+      message: 'Deseja descartar esta corrida?',
+      confirmLabel: 'Descartar corrida',
+      cancelLabel: 'Cancelar',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    onDiscard();
   };
 
-  const handleFinish = () => {
-    Alert.alert(
-      'Concluir corrida',
-      'Deseja encerrar esta corrida? Você poderá revisar os detalhes antes de publicar.',
-      [
-        { text: 'Continuar correndo', style: 'cancel' },
-        { text: 'Concluir', onPress: onFinish },
-      ]
-    );
+  const handleFinish = async () => {
+    const confirmed = await confirm({
+      title: 'Concluir corrida',
+      message: 'Deseja encerrar esta corrida? Você poderá revisar os detalhes antes de publicar.',
+      confirmLabel: 'Concluir',
+      cancelLabel: 'Continuar correndo',
+    });
+    if (!confirmed) return;
+    await onFinish();
   };
 
   return (

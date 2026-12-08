@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
+  Linking,
   Platform,
   Pressable,
   StatusBar,
@@ -58,6 +58,7 @@ import {
 } from '@/utils/mapFilters';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 const MAP_CENTER: [number, number] = [-23.55052, -46.633308];
 const POI_RADIUS_METERS = 1500;
@@ -68,6 +69,7 @@ const TOP_SCRIM_HEIGHT = STATUS_BAR_HEIGHT + 150;
 
 export default function MapaScreen() {
   const t = useT();
+  const { toast, confirm } = useFeedback();
   const { isDark } = useTheme();
   const router = useRouter();
   const styles = useMemo(() => createStyles(isDark), [isDark]);
@@ -111,6 +113,7 @@ export default function MapaScreen() {
     isDrawing,
     draftPoints,
     reviewRoute,
+    savedRoutes,
     setActiveRoute,
     beginCreate,
     addDraftPoint,
@@ -143,9 +146,9 @@ export default function MapaScreen() {
 
         if (!locationAllowed) {
           if (!options?.silent) {
-            Alert.alert(
-              'Localização desativada',
-              'Ative “Dados de localização” em Configurações → Privacidade para usar sua posição.'
+            toast.warning(
+              'Ative “Dados de localização” em Configurações → Privacidade para usar sua posição.',
+              'Localização desativada'
             );
           }
           return null;
@@ -154,10 +157,16 @@ export default function MapaScreen() {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
           if (!options?.silent) {
-            Alert.alert(
-              'Permissão negada',
-              'Permita a localização para centralizar o mapa na sua posição.'
-            );
+            const openSettings = await confirm({
+              title: 'Permissão negada',
+              message: 'Permita a localização para centralizar o mapa na sua posição.',
+              confirmLabel: 'Abrir ajustes',
+              cancelLabel: 'Cancelar',
+              variant: 'warning',
+            });
+            if (openSettings) {
+              await Linking.openSettings().catch(() => undefined);
+            }
           }
           return null;
         }
@@ -185,12 +194,12 @@ export default function MapaScreen() {
         return position;
       } catch {
         if (!options?.silent) {
-          Alert.alert('Erro', 'Não foi possível obter sua localização.');
+          toast.error('Não foi possível obter sua localização.', 'Erro');
         }
         return null;
       }
     },
-    [clearPoiRoute, searchNearbyPois]
+    [clearPoiRoute, confirm, searchNearbyPois, toast]
   );
 
   // Troca o esporte: refaz a busca de POIs com as categorias do esporte e
@@ -343,6 +352,14 @@ export default function MapaScreen() {
   const showingRoutes = mapMode === 'rotas';
 
   const showingReview = mode === 'review' && !!reviewRoute;
+  const personalHeatmapRoute = useMemo(
+    () =>
+      [
+        ...(reviewRoute?.points ?? []),
+        ...savedRoutes.flatMap((route) => route.points),
+      ].slice(0, 5_000),
+    [reviewRoute, savedRoutes]
+  );
   // Rotas salvas não ficam presas no mapa: só o traçado em edição é exibido.
   const plannedRoute = showingReview ? reviewRoute?.points : undefined;
   const draftRoute =
@@ -451,6 +468,7 @@ export default function MapaScreen() {
         style={styles.map}
         pois={poiMarkers}
         onPoiPress={openPoiRoute}
+        personalHeatmapRoute={personalHeatmapRoute}
         useGlobalMapSettings
         showMarker={!!userLocation && !placeCenter}
         recenterKey={recenterKey}

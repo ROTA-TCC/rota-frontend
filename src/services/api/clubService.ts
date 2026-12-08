@@ -92,10 +92,28 @@ export interface CreateClubEventInput {
   startsAt: string;
   location?: string;
   distanceLabel?: string;
+  /** Duração do treino em minutos. */
+  durationMin?: number;
 }
 
 export const createClubEvent = async (clubId: string, data: CreateClubEventInput) => {
   const response = await api.post(`/clubs/${clubId}/events`, data);
+  return unwrap(response.data);
+};
+
+export interface ClubEventAttendanceResult {
+  eventId: string;
+  attending: boolean;
+  attendeesCount: number;
+}
+
+export const joinClubEvent = async (clubId: string, eventId: string): Promise<ClubEventAttendanceResult> => {
+  const response = await api.post(`/clubs/${clubId}/events/${eventId}/attendance`);
+  return unwrap(response.data);
+};
+
+export const leaveClubEvent = async (clubId: string, eventId: string): Promise<ClubEventAttendanceResult> => {
+  const response = await api.delete(`/clubs/${clubId}/events/${eventId}/attendance`);
   return unwrap(response.data);
 };
 

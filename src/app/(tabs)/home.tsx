@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeFeedSkeleton } from '@/components/skeleton/HomeFeedSkeleton';
 
@@ -43,9 +42,11 @@ import type { ActivityPost } from '@/types/social';
 import type { StoryGroup } from '@/types/story';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 export default function HomeScreen() {
   const t = useT();
+  const { toast } = useFeedback();
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useExploreColors();
@@ -117,9 +118,11 @@ export default function HomeScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   const handleAuthorPress = useCallback(
     (post: ActivityPost) => {
@@ -177,7 +180,7 @@ export default function HomeScreen() {
       setRefreshing(true);
       await load();
     } catch (e: any) {
-      Alert.alert('Erro', e?.message ?? 'Não foi possível publicar.');
+      toast.error(e?.message ?? 'Não foi possível publicar.', 'Erro');
     } finally {
       setPosting(false);
     }
@@ -192,7 +195,7 @@ export default function HomeScreen() {
       await createStory({ imageUrl, mediaType });
       await load();
     } catch (e: any) {
-      Alert.alert('Erro', e?.message ?? 'Não foi possível publicar o story.');
+      toast.error(e?.message ?? 'Não foi possível publicar o story.', 'Erro');
     }
   };
 

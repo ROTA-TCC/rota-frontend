@@ -9,15 +9,34 @@ interface GoalProgressWidgetProps {
   remaining: number;
 }
 
+const MIN_PROGRESS = 0;
+const MAX_PROGRESS = 100;
+
+/** Comprimento real do traçado original: 10 + 48 + semicircunferência de raio 16.5. */
+const GOAL_PATH_LENGTH = 58 + Math.PI * 16.5;
+
+const GOAL_PATH = 'M 32 12 L 22 12 A 16.5 16.5 0 0 0 22 45 L 70 45';
+
+function clampPercentage(value: number): number {
+  if (!Number.isFinite(value)) return MIN_PROGRESS;
+  return Math.min(MAX_PROGRESS, Math.max(MIN_PROGRESS, value));
+}
+
 export function GoalProgressWidget({ progress, remaining }: GoalProgressWidgetProps) {
   const colors = useRecordColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const progressPercent = clampPercentage(progress);
+  const roundedProgress = Math.round(progressPercent);
+  const progressLength = (GOAL_PATH_LENGTH * progressPercent) / MAX_PROGRESS;
 
   return (
     <View
       style={styles.container}
       accessible
-      accessibilityLabel={`Progresso da meta: ${progress}%. ${remaining} treinos restantes.`}
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Progresso da meta: ${roundedProgress}%. ${remaining} treinos restantes.`}
+      accessibilityValue={{ min: MIN_PROGRESS, max: MAX_PROGRESS, now: roundedProgress }}
     >
       <View style={styles.textGroup}>
         <Text style={styles.title}><T k="Progresso da Meta" /></Text>
@@ -26,14 +45,20 @@ export function GoalProgressWidget({ progress, remaining }: GoalProgressWidgetPr
 
       <View style={styles.chart}>
         <Svg width={90} height={60} viewBox="0 0 90 60" fill="none">
-          <Rect x={31} y={10} width={3} height={4} rx={1} fill={colors.chartLine} />
-          <Path
-            d="M 32 12 L 22 12 A 16.5 16.5 0 0 0 22 45 L 70 45"
-            stroke={colors.chartLine}
-            strokeWidth={4}
-            strokeLinecap="butt"
-            strokeLinejoin="miter"
-          />
+          {progressPercent > MIN_PROGRESS ? (
+            <>
+              <Rect x={31} y={10} width={3} height={4} rx={1} fill={colors.chartLine} />
+              <Path
+                testID="goal-progress-path"
+                d={GOAL_PATH}
+                stroke={colors.chartLine}
+                strokeWidth={4}
+                strokeLinecap="butt"
+                strokeLinejoin="miter"
+                strokeDasharray={[progressLength, GOAL_PATH_LENGTH]}
+              />
+            </>
+          ) : null}
           <SvgText
             x={46}
             y={29}
@@ -43,7 +68,7 @@ export function GoalProgressWidget({ progress, remaining }: GoalProgressWidgetPr
             textAnchor="middle"
             alignmentBaseline="middle"
           >
-            {`${progress}%`}
+            {`${roundedProgress}%`}
           </SvgText>
           <Circle
             cx={70}

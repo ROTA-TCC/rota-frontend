@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Pressable,
@@ -21,6 +20,7 @@ import { MAX_ACTIVITY_MEDIA } from '@/constants/activityOptions';
 import type { ActivityMedia } from '@/types/activity';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 interface MediaPickerProps {
   media: ActivityMedia[];
@@ -29,6 +29,7 @@ interface MediaPickerProps {
 
 export function MediaPicker({ media, onChange }: MediaPickerProps) {
   const t = useT();
+  const { toast, confirm } = useFeedback();
   const colors = useActivityFormColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [isPicking, setIsPicking] = useState(false);
@@ -45,14 +46,15 @@ export function MediaPicker({ media, onChange }: MediaPickerProps) {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
-          'Permissão necessária',
-          'Permita o acesso à galeria para anexar fotos e vídeos à sua atividade.',
-          [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-          ]
-        );
+        const openSettings = await confirm({
+          title: 'Permissão necessária',
+          message: 'Permita o acesso à galeria para anexar fotos e vídeos à sua atividade.',
+          confirmLabel: 'Abrir ajustes',
+          cancelLabel: 'Cancelar',
+        });
+        if (openSettings) {
+          await Linking.openSettings().catch(() => undefined);
+        }
         return;
       }
 
@@ -75,7 +77,7 @@ export function MediaPicker({ media, onChange }: MediaPickerProps) {
 
       onChange([...media, ...nextMedia].slice(0, MAX_ACTIVITY_MEDIA));
     } catch {
-      Alert.alert('Erro', 'Não foi possível abrir sua galeria. Tente novamente.');
+      toast.error('Não foi possível abrir sua galeria. Tente novamente.', 'Erro');
     } finally {
       setIsPicking(false);
     }

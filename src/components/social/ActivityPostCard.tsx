@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Share,
   StyleSheet,
@@ -28,6 +27,7 @@ import {
 } from './icons';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 interface ActivityPostCardProps {
   post: ActivityPost;
@@ -64,6 +64,7 @@ export function ActivityPostCard({
   onFollowPress,
 }: ActivityPostCardProps) {
   const t = useT();
+  const { toast, confirm } = useFeedback();
   const colors = useSocialColors();
   const postRouter = useExpoRouter();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -139,28 +140,25 @@ export function ActivityPostCard({
     }
   }, [onSharePress, post.author.name, post.title]);
 
-  const handleDelete = useCallback(() => {
+  const handleDelete = useCallback(async () => {
     setOptionsVisible(false);
-    Alert.alert(
-      'Excluir publicação',
-      'Essa ação não pode ser desfeita. Deseja continuar?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deletePost(post.id);
-              onDeleted?.(post.id);
-            } catch {
-              Alert.alert('Erro', 'Não foi possível excluir a publicação.');
-            }
-          },
-        },
-      ],
-    );
-  }, [onDeleted, post.id]);
+
+    const confirmed = await confirm({
+      title: 'Excluir publicação',
+      message: 'Essa ação não pode ser desfeita. Deseja continuar?',
+      confirmLabel: 'Excluir',
+      cancelLabel: 'Cancelar',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    try {
+      await deletePost(post.id);
+      onDeleted?.(post.id);
+    } catch {
+      toast.error('Não foi possível excluir a publicação.', 'Erro');
+    }
+  }, [confirm, onDeleted, post.id, toast]);
 
   return (
     <TouchableOpacity

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, View, Image, ScrollView, Alert } from 'react-native';
+import { StyleSheet, View, Image, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 
@@ -9,11 +9,13 @@ import { PrivacyMapContainer } from '../../components/privacy/PrivacyMapContaine
 
 import { updateProfile } from '@/services/api/profileService';
 import { useProfileSetup } from '@/providers/ProfileSetupProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
 
 export default function PrivacyZoneScreen() {
   const router = useRouter();
+  const { toast } = useFeedback();
   const { profileData, resetProfileData } = useProfileSetup();
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
   const [radiusMeters, setRadiusMeters] = useState(70);
@@ -31,7 +33,10 @@ export default function PrivacyZoneScreen() {
       resetProfileData();
       router.replace('/(tabs)/home');
     } catch (error) {
-      console.error(error);
+      toast.error(
+        error instanceof Error ? error.message : 'Não foi possível salvar sua zona de privacidade.',
+        'Erro'
+      );
     }
   };
 
@@ -39,10 +44,7 @@ export default function PrivacyZoneScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert(
-          'Permissão negada',
-          'Permita a localização para centralizar o mapa na sua posição.'
-        );
+        toast.warning('Permita a localização para centralizar o mapa na sua posição.', 'Permissão negada');
         return;
       }
 
@@ -52,9 +54,9 @@ export default function PrivacyZoneScreen() {
 
       setMapCenter([location.coords.latitude, location.coords.longitude]);
     } catch {
-      Alert.alert('Erro', 'Não foi possível obter sua localização.');
+      toast.error('Não foi possível obter sua localização.', 'Erro');
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     requestUserLocation();

@@ -21,7 +21,7 @@ const getPerpendicularDistance = (pt: Trackpoint, lineStart: Trackpoint, lineEnd
   return calculateDistance(pt.latitude, pt.longitude, lat, lon);
 };
 
-export const filterNoise = (points: Trackpoint[], minDistance: number = 2.0, minSpeed: number = 0.05): Trackpoint[] => {
+export const filterNoise = (points: Trackpoint[], minDistance: number = 2.0, _minSpeed: number = 0.05): Trackpoint[] => {
   if (points.length === 0) return [];
 
   const filtered: Trackpoint[] = [];
@@ -29,10 +29,6 @@ export const filterNoise = (points: Trackpoint[], minDistance: number = 2.0, min
 
   for (let i = 0; i < points.length; i++) {
     const current = points[i];
-
-    if ((current.speedMps ?? 0) < minSpeed && filtered.length === 0) {
-      continue;
-    }
 
     if (!lastValidPoint) {
       filtered.push(current);

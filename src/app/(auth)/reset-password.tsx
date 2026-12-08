@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -16,9 +16,11 @@ import {
   type AuthFormErrors,
 } from '@/utils/validation';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 export default function ResetPasswordScreen() {
   const t = useT();
+  const { toast, showDialog } = useFeedback();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   const theme = useAuthTheme();
@@ -64,24 +66,25 @@ export default function ResetPasswordScreen() {
     if (hasErrors(validationErrors)) return;
 
     if (!token) {
-      Alert.alert('Link inválido', 'Token de redefinição não encontrado. Solicite um novo link.');
+      toast.error('Token de redefinição não encontrado. Solicite um novo link.', 'Link inválido');
       return;
     }
 
     setLoading(true);
     try {
       await resetPassword(token, password);
-      Alert.alert(
-        'Senha redefinida',
-        'Sua nova senha foi criada com sucesso. Faça login para continuar.',
-        [{ text: 'Fazer login', onPress: goToLogin }],
-        { cancelable: false }
-      );
+      showDialog({
+        title: 'Senha redefinida',
+        message: 'Sua nova senha foi criada com sucesso. Faça login para continuar.',
+        variant: 'success',
+        actions: [{ label: 'Fazer login', onPress: goToLogin }],
+        cancelable: false,
+      });
     } catch (error) {
       if (error instanceof ApiError) {
-        Alert.alert('Erro', error.message);
+        toast.error(error.message, 'Erro');
       } else {
-        Alert.alert('Erro', 'Não foi possível redefinir a senha. Tente novamente.');
+        toast.error('Não foi possível redefinir a senha. Tente novamente.', 'Erro');
       }
     } finally {
       setLoading(false);

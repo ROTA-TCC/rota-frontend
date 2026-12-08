@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Dimensions,
   Linking,
   StyleSheet,
@@ -20,22 +19,30 @@ import MapView, {
   type Region,
 } from 'react-native-maps';
 import {
+  HEATMAP_OPTIONS,
   HEATMAP_VISUALS,
+  MAP_STYLE_OPTIONS,
   MAP_STYLE_TO_MAP_TYPE,
+  TERRAIN_OPTIONS,
 } from '@/constants/mapLayers';
 import { useMapSettings } from '@/providers/MapSettingsProvider';
 import { useTheme } from '@/providers/ThemeProvider';
+import { useFeedback, type FeedbackDialogAction } from '@/providers/FeedbackProvider';
 import {
   fetchCycleways,
   type Cycleway,
   type CyclewayBounds,
 } from '@/services/api/cyclewaysService';
+import { useIsPro } from '@/hooks/useIsPro';
+import { getCommunityHeatmapPoints } from '@/services/api/mapOverlaysService';
 import { haversineMeters } from '@/utils/routeDrawing';
 import { poiCategoryIcon } from '@/utils/poi';
 import {
   buildHeatmapPoints,
-  buildTerrainCells,
+  fetchTerrainCells,
   getViewWidthKm,
+  type TerrainCell,
+  type WeightedHeatPoint,
 } from '@/utils/mapOverlays';
 
 interface GoogleMapProps {
@@ -48,6 +55,8 @@ interface GoogleMapProps {
   onPoiPress?: (poiIndex: number) => void;
   /** Chamado ao tocar em uma ciclovia real do OpenStreetMap. */
   onCyclewayPress?: (cycleway: Cycleway) => void;
+  /** Percurso pessoal salvo usado quando não há `route` registrada no mapa. */
+  personalHeatmapRoute?: [number, number][];
   showMarker?: boolean;
   routeColor?: string;
   fitToRoute?: boolean;
@@ -97,6 +106,22 @@ const DARK_MAP_STYLE: MapStyle = [
   { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#242424' }] },
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0e1626' }] },
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#4e5f70' }] },
+];
+
+const WINTER_MAP_STYLE: MapStyle = [
+  { elementType: 'geometry', stylers: [{ color: '#edf4f7' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#43545f' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#ffffff' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#c9d7df' }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#f3f8f9' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#dce9e5' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#c8d6df' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#586a75' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#d6e4ea' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#b8d7e8' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#52768a' }] },
 ];
 
 function buildRegion(
@@ -192,6 +217,7 @@ export function GoogleMap({
   pois,
   onPoiPress,
   onCyclewayPress,
+  personalHeatmapRoute,
   showMarker = false,
   routeColor = BrandColors.orange,
   fitToRoute = false,
@@ -214,7 +240,9 @@ export function GoogleMap({
   ...rest
 }: GoogleMapProps) {
   const { isDark } = useTheme();
+  const { showDialog } = useFeedback();
   const { settings } = useMapSettings();
+  const isPro = useIsPro(useGlobalMapSettings);
   const styles = useMemo(() => createStyles(isDark), [isDark]);
   const mapRef = useRef<MapView>(null);
   const layoutRef = useRef({
@@ -322,25 +350,31 @@ export function GoogleMap({
         .filter(Boolean)
         .join('\n');
 
-      const buttons = [
+      const actions: FeedbackDialogAction[] = [
         ...(cycleway.osmUrl
           ? [
               {
-                text: 'Abrir no OpenStreetMap',
+                id: 'osm',
+                label: 'Abrir no OpenStreetMap',
                 onPress: () => {
                   if (cycleway.osmUrl) {
                     void Linking.openURL(cycleway.osmUrl).catch(() => undefined);
                   }
                 },
-              },
+              } satisfies FeedbackDialogAction,
             ]
           : []),
-        { text: 'Fechar', style: 'cancel' as const },
+        { id: 'close', label: 'Fechar', style: 'cancel' },
       ];
 
-      Alert.alert(cycleway.name ?? 'Ciclovia', details, buttons);
+      showDialog({
+        title: cycleway.name ?? 'Ciclovia',
+        message: details || undefined,
+        variant: 'info',
+        actions,
+      });
     },
-    [onCyclewayPress]
+    [onCyclewayPress, showDialog]
   );
 
   useEffect(() => {
@@ -359,32 +393,128 @@ export function GoogleMap({
     }
   }, [center, zoom]);
 
+  const selectedMapStyle = useGlobalMapSettings
+    ? settings.mapStyle
+    : 'standard';
+  const mapStyleOption = MAP_STYLE_OPTIONS.find(
+    (option) => option.id === selectedMapStyle
+  );
+  const effectiveMapStyle =
+    mapStyleOption?.locked && !isPro ? 'standard' : selectedMapStyle;
   const effectiveMapType: MapType = useGlobalMapSettings
-    ? MAP_STYLE_TO_MAP_TYPE[settings.mapStyle]
+    ? MAP_STYLE_TO_MAP_TYPE[effectiveMapStyle]
     : mapType ?? 'standard';
-  const activeHeatmap = useGlobalMapSettings ? settings.heatmap : null;
+
+  const activeHeatmapCandidate = useGlobalMapSettings
+    ? settings.heatmap
+    : null;
+  const heatmapOption = HEATMAP_OPTIONS.find(
+    (option) => option.id === activeHeatmapCandidate
+  );
+  const activeHeatmap =
+    activeHeatmapCandidate && (!heatmapOption?.locked || isPro)
+      ? activeHeatmapCandidate
+      : null;
   const visiblePois =
     useGlobalMapSettings && !settings.layers.includes('pois')
       ? []
       : pois ?? [];
-  const activeTerrain = useGlobalMapSettings ? settings.terrain : null;
+
+  const activeTerrainCandidate = useGlobalMapSettings
+    ? settings.terrain
+    : null;
+  const terrainOption = TERRAIN_OPTIONS.find(
+    (option) => option.id === activeTerrainCandidate
+  );
+  const activeTerrain =
+    activeTerrainCandidate && (!terrainOption?.locked || isPro)
+      ? activeTerrainCandidate
+      : null;
 
   const heatmapVisual = activeHeatmap
     ? HEATMAP_VISUALS[activeHeatmap]
     : null;
-  const personalRoute = activeHeatmap === 'personal' ? route : undefined;
+  const personalRoute =
+    activeHeatmap === 'personal'
+      ? route && route.length > 2
+        ? route
+        : personalHeatmapRoute
+      : undefined;
 
-  const heatmapPoints = useMemo(() => {
-    if (!activeHeatmap) return [];
-    return buildHeatmapPoints(
-      overlayAnchor,
-      activeHeatmap,
-      zoom,
-      personalRoute
-    );
-  }, [activeHeatmap, overlayAnchor, personalRoute, zoom]);
-
+  const [heatmapPoints, setHeatmapPoints] = useState<WeightedHeatPoint[]>([]);
   const [cycleways, setCycleways] = useState<Cycleway[]>([]);
+  const renderableHeatmapPoints = heatmapPoints.filter(
+    (point) =>
+      point != null &&
+      Number.isFinite(point.latitude) &&
+      Number.isFinite(point.longitude) &&
+      point.latitude >= -90 &&
+      point.latitude <= 90 &&
+      point.longitude >= -180 &&
+      point.longitude <= 180 &&
+      Number.isFinite(point.weight ?? 1) &&
+      (point.weight ?? 1) > 0
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!activeHeatmap) {
+      setHeatmapPoints([]);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (activeHeatmap === 'personal') {
+      setHeatmapPoints(
+        buildHeatmapPoints(
+          overlayAnchor,
+          activeHeatmap,
+          zoom,
+          personalRoute ?? []
+        )
+      );
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const controller = new AbortController();
+    setHeatmapPoints([]);
+
+    // Global, weekly and night heatmaps come from anonymous, privacy-filtered
+    // community aggregation on the backend; never render synthetic fallbacks.
+    const halfViewKm = getViewWidthKm(zoom) / 2;
+    const latitudeSpan = halfViewKm / 111.32;
+    const longitudeSpan =
+      halfViewKm /
+      (111.32 *
+        Math.max(0.2, Math.cos((overlayAnchor[0] * Math.PI) / 180)));
+    const [latitude, longitude] = overlayAnchor;
+
+    void getCommunityHeatmapPoints(
+      activeHeatmap,
+      {
+        south: Math.max(-90, latitude - latitudeSpan),
+        west: Math.max(-180, longitude - longitudeSpan),
+        north: Math.min(90, latitude + latitudeSpan),
+        east: Math.min(180, longitude + longitudeSpan),
+      },
+      controller.signal
+    )
+      .then((points) => {
+        if (!cancelled) setHeatmapPoints(points);
+      })
+      .catch(() => {
+        if (!cancelled) setHeatmapPoints([]);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [activeHeatmap, overlayAnchor, personalRoute, zoom]);
 
   useEffect(() => {
     if (!showCycleways) {
@@ -424,13 +554,32 @@ export function GoogleMap({
     };
   }, [cyclewayQueryRegion, showCycleways]);
 
-  const terrainCells = useMemo(
-    () =>
-      activeTerrain
-        ? buildTerrainCells(overlayAnchor, zoom, activeTerrain)
-        : [],
-    [activeTerrain, overlayAnchor, zoom]
-  );
+  const [terrainCells, setTerrainCells] = useState<TerrainCell[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!activeTerrain) {
+      setTerrainCells([]);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setTerrainCells([]);
+
+    void fetchTerrainCells(overlayAnchor, zoom, activeTerrain)
+      .then((cells) => {
+        if (!cancelled) setTerrainCells(cells);
+      })
+      .catch(() => {
+        if (!cancelled) setTerrainCells([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTerrain, overlayAnchor, zoom]);
 
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -571,7 +720,13 @@ export function GoogleMap({
         initialRegion={initialRegion}
         mapType={effectiveMapType}
         customMapStyle={
-          isDark && effectiveMapType === 'standard' ? DARK_MAP_STYLE : []
+          effectiveMapType === 'standard'
+            ? effectiveMapStyle === 'winter'
+              ? WINTER_MAP_STYLE
+              : isDark
+                ? DARK_MAP_STYLE
+                : []
+            : []
         }
         showsMyLocationButton={false}
         showsCompass={false}
@@ -588,10 +743,10 @@ export function GoogleMap({
         onPress={drawingEnabled ? handleDrawEvent : rest.onPress}
         onRegionChangeComplete={handleRegionChangeComplete}
       >
-        {heatmapVisual ? (
+        {heatmapVisual && renderableHeatmapPoints.length > 0 ? (
           <Heatmap
             key={`heatmap-${activeHeatmap}`}
-            points={heatmapPoints}
+            points={renderableHeatmapPoints}
             gradient={{
               colorMapSize: 256,
               colors: heatmapVisual.colors,

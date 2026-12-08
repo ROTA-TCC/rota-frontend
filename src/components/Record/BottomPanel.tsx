@@ -14,6 +14,7 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { ActivityControlsContent } from './ActivityControlsContent';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import type { LiveSegment } from '@/utils/liveSegments';
 
 const EXPANDED_HEIGHT = 470;
 
@@ -37,6 +38,8 @@ type BottomPanelProps = {
   onCreateRoute?: () => void;
   onOpenSettings?: () => void;
   onOpenSmartwatch?: () => void;
+  /** Live Segments (splits por km) da corrida em andamento. */
+  liveSegments?: LiveSegment[];
 };
 
 export default function BottomPanel({
@@ -52,6 +55,7 @@ export default function BottomPanel({
   onCreateRoute,
   onOpenSettings,
   onOpenSmartwatch,
+  liveSegments,
 }: BottomPanelProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -229,6 +233,7 @@ export default function BottomPanel({
             onCreateRoute={onCreateRoute}
             onOpenSettings={onOpenSettings}
             onOpenSmartwatch={onOpenSmartwatch}
+            liveSegments={liveSegments}
           />
         </Animated.View>
       </Animated.View>

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   StyleSheet,
@@ -25,6 +24,7 @@ import GoogleColorIcon from '@/components/social-icons/GoogleColorIcon';
 import { useOAuthProviders } from '@/hooks/useOAuthProviders';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
 import { useAuth, type SocialAuthResult } from '@/providers/AuthProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 import { ApiError } from '@/services/api/interceptors';
 
 import { AuthDivider } from './AuthDivider';
@@ -100,6 +100,7 @@ export function SocialAuthSection({
   const providers = useOAuthProviders(googleConfigured || facebookConfigured);
   const theme = useAuthTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { toast } = useFeedback();
 
   const showError = (message: string) => {
     if (onError) {
@@ -107,7 +108,7 @@ export function SocialAuthSection({
       return;
     }
 
-    Alert.alert('Login social', message);
+    toast.error(message, 'Login social');
   };
 
   const googleEnabled = providers.google && googleConfigured;

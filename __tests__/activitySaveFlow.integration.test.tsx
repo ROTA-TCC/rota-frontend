@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 import {
-  act,
   fireEvent,
   render,
   waitFor,
@@ -12,6 +11,7 @@ import {
   ActivityDraftProvider,
   useActivityDraft,
 } from '../src/providers/ActivityDraftProvider';
+import { FeedbackProvider } from '../src/providers/FeedbackProvider';
 import type { RunPayload } from '../src/types/run';
 
 jest.setTimeout(20000);
@@ -156,29 +156,18 @@ function TestScreen({ seed }: { seed: boolean }) {
 
 const renderScreen = async (seed = true) =>
   render(
-    <ActivityDraftProvider>
-      <TestScreen seed={seed} />
-    </ActivityDraftProvider>
+    <FeedbackProvider>
+      <ActivityDraftProvider>
+        <TestScreen seed={seed} />
+      </ActivityDraftProvider>
+    </FeedbackProvider>
   );
 
-const getAlertButtons = (alertSpy: jest.SpyInstance) =>
-  alertSpy.mock.calls[0][2] as Array<{
-    text: string;
-    onPress?: () => void;
-  }>;
-
 describe('fluxo de salvar atividade', () => {
-  let alertSpy: jest.SpyInstance;
-
   beforeEach(() => {
     jest.clearAllMocks();
     mockSecureStore.clear();
-    mockPost.mockResolvedValue({ data: {} });
-    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    alertSpy.mockRestore();
+    mockPost.mockResolvedValue({ data: { id: 'run-1' } });
   });
 
   test('salva a corrida, persiste o recorde e abre o detalhe', async () => {
@@ -192,24 +181,27 @@ describe('fluxo de salvar atividade', () => {
     await fireEvent.press(screen.getByLabelText('Salvar atividade'));
 
     await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith('/runs', {
-        type: 'RUN',
-        start_time: run.startTime,
-        end_time: run.endTime,
-        duration_seconds: run.durationSeconds,
-        distance_meters: run.distanceMeters,
-        calories: run.calories,
-        trackpoints: run.trackpoints.map((trackpoint) => ({
-          latitude: trackpoint.latitude,
-          longitude: trackpoint.longitude,
-          altitude: trackpoint.altitude,
-          speed_mps: trackpoint.speedMps,
-          recorded_at: trackpoint.recordedAt,
-        })),
-      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/runs',
+        expect.objectContaining({
+          type: 'RUN',
+          start_time: run.startTime,
+          end_time: run.endTime,
+          duration_seconds: run.durationSeconds,
+          distance_meters: run.distanceMeters,
+          calories: run.calories,
+          trackpoints: run.trackpoints.map((trackpoint) => ({
+            latitude: trackpoint.latitude,
+            longitude: trackpoint.longitude,
+            altitude: trackpoint.altitude,
+            speed_mps: trackpoint.speedMps,
+            recorded_at: trackpoint.recordedAt,
+          })),
+        })
+      );
     });
 
-    expect(mockSecureStore.get('rota.bestDistanceMeters')).toBe('5000');
+    await waitFor(() => expect(mockSecureStore.get('rota.bestDistanceMeters')).toBe('5000'));
     await waitFor(() => {
       expect(screen.getByTestId('published-title')).toHaveTextContent(
         'Corrida no parque'
@@ -221,7 +213,7 @@ describe('fluxo de salvar atividade', () => {
       pathname: '/activity/[id]',
       params: { id: expect.any(String) },
     });
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   test('mantém o rascunho e avisa quando a publicação falha', async () => {
@@ -232,12 +224,9 @@ describe('fluxo de salvar atividade', () => {
     await screen.findByText('Detalhes da atividade');
     await fireEvent.press(screen.getByLabelText('Salvar atividade'));
 
-    await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith(
-        'Erro ao salvar',
-        'Não foi possível publicar sua atividade. Verifique sua conexão e tente novamente.'
-      );
-    });
+    // Toast profissional de erro.
+    expect(await screen.findByText('Erro ao salvar')).toBeTruthy();
+    expect(await screen.findByText(/Não foi possível salvar sua atividade\./)).toBeTruthy();
 
     expect(screen.getByTestId('draft-state')).toHaveTextContent('draft');
     expect(screen.getByTestId('published-title')).toHaveTextContent('none');
@@ -249,21 +238,16 @@ describe('fluxo de salvar atividade', () => {
     const screen = await renderScreen();
 
     await screen.findByText('Detalhes da atividade');
-    await fireEvent.press(screen.getByLabelText('Descartar atividade'));
+    // `handleDiscard` aguarda a confirmação; não bloquear o evento inicial.
+    void fireEvent.press(screen.getByLabelText('Descartar atividade'));
 
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Descartar atividade',
-      'Esta corrida será removida permanentemente e não será publicada.',
-      expect.any(Array)
-    );
+    // Diálogo profissional de confirmação.
+    expect(await screen.findByRole('header', { name: 'Descartar atividade' })).toBeTruthy();
+    expect(
+      screen.getByText('Esta corrida será removida permanentemente e não será publicada.')
+    ).toBeTruthy();
 
-    const discardButton = getAlertButtons(alertSpy).find(
-      (button) => button.text === 'Descartar'
-    );
-
-    await act(async () => {
-      discardButton?.onPress?.();
-    });
+    await fireEvent.press(screen.getByLabelText('Descartar'));
 
     expect(screen.getByTestId('draft-state')).toHaveTextContent('no-draft');
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/record');

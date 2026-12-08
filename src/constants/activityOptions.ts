@@ -19,15 +19,6 @@ export const SPORT_LABELS: Record<SportId, string> = {
   strength: 'Musculação',
 };
 
-export const TAG_OPTIONS: ActivitySelectOption[] = [
-  { value: 'Treino', label: 'Treino' },
-  { value: 'Longão', label: 'Longão' },
-  { value: 'Intervalado', label: 'Intervalado' },
-  { value: 'Prova', label: 'Prova' },
-  { value: 'Recuperação', label: 'Recuperação' },
-  { value: 'Lazer', label: 'Lazer' },
-];
-
 export const EFFORT_OPTIONS: ActivitySelectOption[] = [
   { value: 'Leve', label: 'Leve', description: 'Esforço confortável', icon: 'leaf-outline' },
   {
@@ -51,15 +42,15 @@ export const EFFORT_OPTIONS: ActivitySelectOption[] = [
 ];
 
 export const VISIBILITY_OPTIONS: ActivitySelectOption[] = [
-  { value: 'Público', label: 'Público', description: 'Visível para todos', icon: 'globe-outline' },
+  { value: 'public', label: 'Público', description: 'Visível para todos', icon: 'globe-outline' },
   {
-    value: 'Seguidores',
+    value: 'friends',
     label: 'Seguidores',
-    description: 'Somente quem te segue',
+    description: 'Visível para quem você segue',
     icon: 'people-outline',
   },
   {
-    value: 'Somente eu',
+    value: 'private',
     label: 'Somente eu',
     description: 'Atividade privada',
     icon: 'lock-closed-outline',

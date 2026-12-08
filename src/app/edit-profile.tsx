@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -28,6 +28,7 @@ import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { CameraIcon } from '@/components/settings/icons';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 type FieldId = 'fullName' | 'phone' | 'email' | 'username';
 
@@ -153,6 +154,7 @@ function FormField({
 
 export default function EditProfileScreen() {
   const t = useT();
+  const { toast, confirm, showDialog } = useFeedback();
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useSettingsColors();
@@ -249,14 +251,17 @@ export default function EditProfileScreen() {
         alias: values.username.trim().replace(/^@/, ''),
         genero: genero ?? undefined,
       } as any);
-      Alert.alert('Perfil atualizado', 'Suas informações foram atualizadas com sucesso.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      showDialog({
+        title: 'Perfil atualizado',
+        message: 'Suas informações foram atualizadas com sucesso.',
+        variant: 'success',
+        actions: [{ label: 'OK', onPress: () => router.back() }],
+      });
     } catch (error) {
       if (error instanceof ApiError) {
-        Alert.alert('Erro', error.message);
+        toast.error(error.message, 'Erro');
       } else {
-        Alert.alert('Erro', 'Não foi possível atualizar o perfil.');
+        toast.error('Não foi possível atualizar o perfil.', 'Erro');
       }
     } finally {
       setSaving(false);
@@ -267,7 +272,16 @@ export default function EditProfileScreen() {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Permissão', 'Permita acesso à galeria para trocar a foto.');
+        const openSettings = await confirm({
+          title: 'Permissão',
+          message: 'Permita acesso à galeria para trocar a foto.',
+          confirmLabel: 'Abrir ajustes',
+          cancelLabel: 'Cancelar',
+          variant: 'warning',
+        });
+        if (openSettings) {
+          await Linking.openSettings().catch(() => undefined);
+        }
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -281,10 +295,10 @@ export default function EditProfileScreen() {
       setUploadingAvatar(true);
       const uploaded = await uploadAvatar(result.assets[0].uri);
       setAvatarUrl(resolveAvatarUrl(uploaded.avatarUrl));
-      Alert.alert('Foto atualizada', 'Sua foto de perfil foi atualizada.');
+      toast.success('Sua foto de perfil foi atualizada.', 'Foto atualizada');
     } catch (error) {
-      if (error instanceof ApiError) Alert.alert('Erro', error.message);
-      else Alert.alert('Erro', 'Não foi possível enviar a foto.');
+      if (error instanceof ApiError) toast.error(error.message, 'Erro');
+      else toast.error('Não foi possível enviar a foto.', 'Erro');
     } finally {
       setUploadingAvatar(false);
     }

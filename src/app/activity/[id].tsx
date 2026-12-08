@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   BackHandler,
   Modal,
   Pressable,
@@ -31,6 +30,7 @@ import { buildCaloriesChart } from '@/utils/activityMetrics';
 import { calculatePace, formatTime } from '@/utils/runUtils';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
 
@@ -99,6 +99,7 @@ const getActivityTitle = (activity: PublishedActivity) =>
 
 export default function ActivityDetailScreen() {
   const t = useT();
+  const { toast, showDialog } = useFeedback();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -173,19 +174,13 @@ export default function ActivityDetailScreen() {
         message: `${title}\n${distance} km • ${duration} • ${pace}/km`,
       });
     } catch {
-      Alert.alert(
-        'Compartilhar atividade',
-        'Não foi possível compartilhar esta atividade agora.'
-      );
+      toast.error('Não foi possível compartilhar esta atividade agora.', 'Compartilhar atividade');
     }
   };
 
   const handleOpenRoute = () => {
     if (route.length < 2) {
-      Alert.alert(
-        'Rota indisponível',
-        'Não há pontos suficientes para exibir a rota desta atividade.'
-      );
+      toast.warning('Não há pontos suficientes para exibir a rota desta atividade.', 'Rota indisponível');
       return;
     }
 
@@ -200,10 +195,17 @@ export default function ActivityDetailScreen() {
   const handleCaloriesInfo = () => {
     if (!chart) return;
 
-    Alert.alert(
-      'Queima de calorias',
-      `Total estimado: ${chart.total} kcal\nMédia por intervalo: ${chart.average} kcal\nMínimo: ${chart.min} kcal\nMáximo: ${chart.max} kcal`
-    );
+    showDialog({
+      title: 'Queima de calorias',
+      variant: 'info',
+      details: [
+        { label: 'Total estimado', value: `${chart.total} kcal` },
+        { label: 'Média por intervalo', value: `${chart.average} kcal` },
+        { label: 'Mínimo', value: `${chart.min} kcal` },
+        { label: 'Máximo', value: `${chart.max} kcal` },
+      ],
+      actions: [{ label: 'Fechar', style: 'cancel' }],
+    });
   };
 
   return (
@@ -270,7 +272,7 @@ export default function ActivityDetailScreen() {
               <Text style={styles.badgeText}>
                 {activity.isRecord
                   ? 'Você alcançou um novo recorde'
-                  : `${activity.tag} • ${activity.effort}`}
+                  : activity.effort}
               </Text>
             </View>
 

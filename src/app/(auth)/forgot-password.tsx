@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AuthScreen, AuthFooterLink } from '@/components/auth/AuthScreen';
@@ -14,9 +14,11 @@ import {
   type AuthFormErrors,
 } from '@/utils/validation';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 export default function ForgotPasswordScreen() {
   const t = useT();
+  const { toast, showDialog } = useFeedback();
   const router = useRouter();
   const theme = useAuthTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -49,16 +51,17 @@ export default function ForgotPasswordScreen() {
     setLoading(true);
     try {
       await forgotPassword(email.trim().toLowerCase());
-      Alert.alert(
-        'E-mail enviado',
-        'Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.',
-        [{ text: 'OK', onPress: () => router.replace('/(auth)/login') }],
-      );
+      showDialog({
+        title: 'E-mail enviado',
+        message: 'Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.',
+        variant: 'success',
+        actions: [{ label: 'OK', onPress: () => router.replace('/(auth)/login') }],
+      });
     } catch (error) {
       if (error instanceof ApiError) {
-        Alert.alert('Erro', error.message);
+        toast.error(error.message, 'Erro');
       } else {
-        Alert.alert('Erro', 'Não foi possível enviar o e-mail. Tente novamente.');
+        toast.error('Não foi possível enviar o e-mail. Tente novamente.', 'Erro');
       }
     } finally {
       setLoading(false);

@@ -8,6 +8,7 @@ import 'react-native-reanimated';
 
 import { ActivityDraftProvider } from '@/providers/ActivityDraftProvider';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
+import { FeedbackProvider } from '@/providers/FeedbackProvider';
 import { NotificationProvider } from '@/providers/NotificationProvider';
 import { MapSettingsProvider } from '@/providers/MapSettingsProvider';
 import { PlannedRouteProvider } from '@/providers/PlannedRouteProvider';
@@ -200,21 +201,23 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <I18nProvider>
-        <MapSettingsProvider>
-          <AuthProvider>
-            <NotificationProvider>
-              <ProfileSetupProvider>
-                <ActivityDraftProvider>
-                  <PlannedRouteProvider>
-                    <SmartwatchProvider>
-                      <RootNavigator fontsLoaded={loaded} />
-                    </SmartwatchProvider>
-                  </PlannedRouteProvider>
-                </ActivityDraftProvider>
-              </ProfileSetupProvider>
-            </NotificationProvider>
-          </AuthProvider>
-        </MapSettingsProvider>
+        <FeedbackProvider>
+          <MapSettingsProvider>
+            <AuthProvider>
+              <NotificationProvider>
+                <ProfileSetupProvider>
+                  <ActivityDraftProvider>
+                    <PlannedRouteProvider>
+                      <SmartwatchProvider>
+                        <RootNavigator fontsLoaded={loaded} />
+                      </SmartwatchProvider>
+                    </PlannedRouteProvider>
+                  </ActivityDraftProvider>
+                </ProfileSetupProvider>
+              </NotificationProvider>
+            </AuthProvider>
+          </MapSettingsProvider>
+        </FeedbackProvider>
       </I18nProvider>
     </ThemeProvider>
   );

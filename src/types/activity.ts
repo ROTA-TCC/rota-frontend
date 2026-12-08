@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 
-import type { RunType } from '@/constants/runTypes';
 import type { SportId } from '@/types/record';
 import type { RunPayload } from '@/types/run';
 
@@ -29,8 +28,6 @@ export interface PublishedActivity {
   title: string;
   description: string;
   sport: SportId;
-  runType: RunType;
-  tag: string;
   effort: string;
   privateNotes: string;
   equipment: string[];

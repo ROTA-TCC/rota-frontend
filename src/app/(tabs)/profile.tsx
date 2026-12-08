@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ProfileSkeleton } from '@/components/skeleton/ProfileSkeleton';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,9 +28,11 @@ import { mapFeedCard } from '@/utils/feed';
 import type { ActivityPost } from '@/types/social';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { useFeedback } from '@/providers/FeedbackProvider';
 
 export default function ProfileScreen() {
   const t = useT();
+  const { toast } = useFeedback();
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useProfileColors();
@@ -145,11 +147,11 @@ export default function ProfileScreen() {
       setGoalModalVisible(false);
       await refreshChallenges();
     } catch {
-      Alert.alert('Erro', 'Não foi possível criar o desafio. Tente novamente.');
+      toast.error('Não foi possível criar o desafio. Tente novamente.', 'Erro');
     } finally {
       setSavingGoal(false);
     }
-  }, [goalTarget, goalPeriod, refreshChallenges]);
+  }, [goalTarget, goalPeriod, refreshChallenges, toast]);
 
   const openConnections = useCallback(
     async (mode: 'followers' | 'following') => {

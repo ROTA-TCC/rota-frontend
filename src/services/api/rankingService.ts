@@ -51,6 +51,8 @@ export const getRanking = async (params?: {
   compare?: RankingComparison;
   category?: RankingCategory;
   search?: string;
+  /** Restringe o ranking aos membros de um clube. */
+  clubId?: string;
   limit?: number;
   offset?: number;
 }): Promise<RankingLeaderboard> => {
