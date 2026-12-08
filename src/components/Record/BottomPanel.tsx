@@ -340,8 +340,6 @@ const createStyles = (palette: {
       right: 0,
       height: EXPANDED_HEIGHT,
       backgroundColor: palette.screen,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
       paddingTop: 10,
       paddingHorizontal: 16,
       zIndex: 3,
