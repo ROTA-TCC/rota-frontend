@@ -120,9 +120,6 @@ export function ActivityAreaChart({
   const selectedPoint = points[safeSelectedIndex];
   const firstPoint = points[0];
   const lastPoint = points[lastIndex];
-  const selectedCapsuleX = selectedPoint
-    ? Math.max(0, Math.min(selectedPoint.x - 18, chartWidth - 36))
-    : 0;
 
   const handleLayout = (event: LayoutChangeEvent) => {
     setContainerWidth(event.nativeEvent.layout.width);
@@ -206,52 +203,25 @@ export function ActivityAreaChart({
               );
             })}
 
-            {safeSelectedIndex > 1 ? (
-              <SvgText
-                x={firstPoint.x}
-                y={height - 10}
-                fill={colors.textRuler}
-                fontSize={9.5}
-                fontWeight="500"
-                textAnchor="start"
-              >
-                {firstPoint.label}
-              </SvgText>
-            ) : null}
+            {points.map((point, index) => {
+              const isSelected = index === safeSelectedIndex;
 
-            <Rect
-              x={selectedCapsuleX}
-              y={baselineY + 12}
-              width={36}
-              height={17}
-              rx={8.5}
-              fill={colors.card}
-              stroke={colors.accentPrimary}
-              strokeWidth={1}
-            />
-            <SvgText
-              x={selectedCapsuleX + 18}
-              y={baselineY + 24}
-              fill={colors.accentPrimary}
-              fontSize={9}
-              fontWeight="700"
-              textAnchor="middle"
-            >
-              {selectedLabel}
-            </SvgText>
-
-            {safeSelectedIndex < lastIndex - 1 ? (
-              <SvgText
-                x={lastPoint.x}
-                y={height - 10}
-                fill={colors.textRuler}
-                fontSize={9.5}
-                fontWeight="500"
-                textAnchor="end"
-              >
-                {lastPoint.label}
-              </SvgText>
-            ) : null}
+              return (
+                <SvgText
+                  key={`day-${point.label}`}
+                  x={point.x}
+                  y={height - 10}
+                  fill={isSelected ? colors.accentPrimary : colors.textRuler}
+                  fontSize={9.5}
+                  fontWeight={isSelected ? '700' : '500'}
+                  textAnchor={
+                    index === 0 ? 'start' : index === lastIndex ? 'end' : 'middle'
+                  }
+                >
+                  {point.label}
+                </SvgText>
+              );
+            })}
           </Svg>
 
           <Pressable

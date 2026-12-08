@@ -39,6 +39,6 @@ appId: com.anonymous.rotafrontend
 - tapOn:
     id: "save-activity"
 - extendedWaitUntil:
-    visible: "Ver rota gravada"
+    visible: "Rota gravada"
     timeout: 10000
 - assertVisible: "Corrida E2E"

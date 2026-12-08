@@ -35,6 +35,7 @@ import {
 } from '@/services/api/socialService';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
 import { getDailySummary } from '@/services/api/activityService';
+import { emptyDailyActivityDays, getDailyActivityDays } from '@/services/api/dailyActivityService';
 import { createStory, listStories, markStoryViewed, uploadStoryImage } from '@/services/api/storiesService';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { mapFeedCard } from '@/utils/feed';
@@ -57,6 +58,7 @@ export default function HomeScreen() {
   const [authorName, setAuthorName] = useState('Você');
   const [refreshing, setRefreshing] = useState(false);
   const [daily, setDaily] = useState<{ steps: number; calories: number; averageHeartRate: number | null }>({ steps: 0, calories: 0, averageHeartRate: null });
+  const [dailyChartData, setDailyChartData] = useState(emptyDailyActivityDays);
   const [stories, setStories] = useState<StoryGroup[]>([]);
 
   const storyGroups = stories;
@@ -67,10 +69,12 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [feed, me, dailySummary, storyGroupsResponse] = await Promise.all([
+      const dailySummaryRequest = getDailySummary();
+      const [feed, me, dailySummary, dailyChartData, storyGroupsResponse] = await Promise.all([
         getFeed({ scope: 'all', limit: 20 }),
         getMe(),
-        getDailySummary(),
+        dailySummaryRequest,
+        dailySummaryRequest.then((summary) => getDailyActivityDays(summary?.steps ?? undefined)),
         listStories().catch(() => []),
       ]);
       const cards = Array.isArray(feed) ? feed : feed?.data ?? feed?.items ?? [];
@@ -82,6 +86,7 @@ export default function HomeScreen() {
         calories: dailySummary?.calories ?? 0,
         averageHeartRate: dailySummary?.averageHeartRate ?? null,
       });
+      setDailyChartData(dailyChartData);
 
       const groups = Array.isArray(storyGroupsResponse)
         ? storyGroupsResponse
@@ -242,8 +247,8 @@ export default function HomeScreen() {
             title={t("Atividade diária")}
             value={daily.steps}
             unit="Passos"
-            data={[{ label: 'Hoje', value: daily.steps }]}
-            highlightIndex={0}
+            data={dailyChartData}
+            highlightIndex={Math.max(dailyChartData.length - 1, 0)}
           />
         </Pressable>
 

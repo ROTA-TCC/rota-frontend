@@ -39,7 +39,7 @@ interface MapBottomSheetProps {
 }
 
 export const MapBottomSheet = ({
-  title = 'Escolha recursos no mapa',
+  title,
   options,
   activeOption,
   loading = false,
@@ -58,7 +58,7 @@ export const MapBottomSheet = ({
         </TouchableWithoutFeedback>
         <View style={styles.bottomSheet}>
           <View style={styles.sheetHeader}>
-            <Text style={styles.headerTitle}>{title}</Text>
+            <Text style={styles.headerTitle}>{title ? t(title) : t("Escolha recursos no mapa")}</Text>
             <View style={styles.headerActions}>
               {loading ? (
                 <ActivityIndicator size="small" color={colors.accent} />
@@ -83,7 +83,7 @@ export const MapBottomSheet = ({
                   onPress={() => onSelect(option.id)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={option.title}
+                  accessibilityLabel={t(option.title)}
                 >
                   <View style={styles.optionIcon}>
                     <MaterialCommunityIcons
@@ -98,10 +98,10 @@ export const MapBottomSheet = ({
                   </View>
                   <View style={styles.optionContent}>
                     <Text style={[styles.optionTitle, selected && styles.selectedTitle]}>
-                      {option.title}
+                      {t(option.title)}
                     </Text>
                     {option.description ? (
-                      <Text style={styles.optionDesc}>{option.description}</Text>
+                      <Text style={styles.optionDesc}>{t(option.description)}</Text>
                     ) : null}
                   </View>
                   <View style={[styles.radioBtn, selected && styles.selectedRadio]}>

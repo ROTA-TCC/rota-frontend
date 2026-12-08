@@ -364,7 +364,7 @@ type MedalIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name']
 
 type ChallengeIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-/** Ícone do desafio varia conforme o tipo: pessoal (RUN/BIKE/ALL, semanal/mensal) ou clube. */
+/** Ícone do desafio varia conforme o tipo: pessoal (RUN/ALL, semanal/mensal) ou clube. */
 function challengeIconName(c: any): ChallengeIconName {
   if (c?.type === 'club') return 'account-group';
 
@@ -373,7 +373,6 @@ function challengeIconName(c: any): ChallengeIconName {
   const title = String(c?.title ?? '').toUpperCase();
 
   if (scope === 'RUN' || (!scope && title.includes('(RUN)'))) return 'run';
-  if (scope === 'BIKE' || (!scope && title.includes('(BIKE)'))) return 'bike';
 
   const isWeek = period === 'WEEK' || (!period && title.includes('SEMANAL'));
   const isMonth = period === 'MONTH' || (!period && title.includes('MENSAL'));

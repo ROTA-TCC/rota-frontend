@@ -16,6 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CaloriesBarChart } from '@/components/activity/CaloriesBarChart';
+import { FlyoverModal } from '@/components/activity/FlyoverModal';
 import { GoogleMap } from '@/components/map/GoogleMap';
 import { MapLayersSheet } from '@/components/map/layers/MapLayersSheet';
 import { SPORT_LABELS } from '@/constants/activityOptions';
@@ -107,6 +108,7 @@ export default function ActivityDetailScreen() {
   const { publishedActivity } = useActivityDraft();
   const [isRouteVisible, setIsRouteVisible] = useState(false);
   const [isLayersVisible, setIsLayersVisible] = useState(false);
+  const [isFlyoverVisible, setIsFlyoverVisible] = useState(false);
 
   const activity =
     publishedActivity?.id === id ? publishedActivity : null;
@@ -133,6 +135,11 @@ export default function ActivityDetailScreen() {
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
+        if (isFlyoverVisible) {
+          setIsFlyoverVisible(false);
+          return true;
+        }
+
         if (isRouteVisible) {
           setIsRouteVisible(false);
           return true;
@@ -144,7 +151,7 @@ export default function ActivityDetailScreen() {
     );
 
     return () => subscription.remove();
-  }, [isRouteVisible, router]);
+  }, [isFlyoverVisible, isRouteVisible, router]);
 
   const handleBack = () => {
     router.replace('/(tabs)/home');
@@ -183,6 +190,11 @@ export default function ActivityDetailScreen() {
     }
 
     setIsRouteVisible(true);
+  };
+
+  const handleOpenFlyover = () => {
+    if (!activity) return;
+    setIsFlyoverVisible(true);
   };
 
   const handleCaloriesInfo = () => {
@@ -382,16 +394,17 @@ export default function ActivityDetailScreen() {
           </View>
 
           <Pressable
-            onPress={handleOpenRoute}
+            testID="open-flyover"
+            onPress={handleOpenFlyover}
             style={({ pressed }) => [
               styles.actionButton,
               pressed && styles.actionButtonPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={t("Ver rota gravada")}
+            accessibilityLabel={t("Rota gravada")}
           >
-            <Ionicons name="map-outline" size={18} color={colors.accentText} />
-            <Text style={styles.actionButtonText}><T k="Ver rota gravada" /></Text>
+            <Ionicons name="globe-outline" size={18} color={colors.accentText} />
+            <Text style={styles.actionButtonText}><T k="Rota gravada" /></Text>
           </Pressable>
         </ScrollView>
       ) : (
@@ -519,6 +532,13 @@ export default function ActivityDetailScreen() {
           />
         </View>
       </Modal>
+
+      <FlyoverModal
+        visible={isFlyoverVisible}
+        runId={id ?? ''}
+        title={activity ? getActivityTitle(activity) : undefined}
+        onClose={() => setIsFlyoverVisible(false)}
+      />
     </View>
   );
 }

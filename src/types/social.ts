@@ -1,3 +1,5 @@
+import type { RunType } from '@/constants/runTypes';
+
 export interface ActivityAuthor {
   id?: string;
   name: string;
@@ -46,7 +48,7 @@ export interface ActivityComment {
   };
 }
 
-export type ActivitySport = 'RUN' | 'BIKE';
+export type ActivitySport = RunType;
 
 export interface ActivityPost {
   id: string;

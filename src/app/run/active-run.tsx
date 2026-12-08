@@ -22,6 +22,7 @@ import { readCountdownTimer } from '@/services/countdownTimerSetting';
 import { haptic, playAppSound, speak } from '@/services/feedback';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+import { getRunTypeFromTrackingType } from '@/constants/runTypes';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
 
@@ -169,9 +170,10 @@ export default function ActiveRunScreen() {
       return;
     }
 
+    const runType = getRunTypeFromTrackingType(type);
     setDraft({
-      run: payload,
-      sourceType: type ?? 'normal',
+      run: { ...payload, type: runType },
+      sourceType: runType,
       createdAt: new Date().toISOString(),
     });
     router.replace('/run/activity-details');

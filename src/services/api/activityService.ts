@@ -1,5 +1,6 @@
 import api from './client';
 import { CreateRunDto } from '@ROTA-TCC/types/runs';
+import type { RunType } from '@/constants/runTypes';
 
 const unwrap = (body: any) => body?.data ?? body ?? {};
 
@@ -18,8 +19,9 @@ export const listRuns = async (limit = 20, offset = 0) => {
   return unwrap(response.data);
 };
 
-export const listCycling = async (limit = 20, offset = 0) => {
-  const response = await api.get('/activities/cycling', { params: { limit, offset } });
+/** Frequência cardíaca real registrada nos últimos `days` dias (média por atividade). */
+export const getHeartRateRuns = async (days = 7) => {
+  const response = await api.get('/activities/heart-rate/runs', { params: { days } });
   return unwrap(response.data);
 };
 
@@ -29,24 +31,14 @@ export const createActivityRun = async (data: {
   durationSeconds: number;
   distanceMeters: number;
   calories?: number;
+  type?: RunType;
 }) => {
   const response = await api.post('/activities/runs', data);
   return unwrap(response.data);
 };
 
-export const createActivityCycling = async (data: {
-  startTime: string;
-  endTime: string;
-  durationSeconds: number;
-  distanceMeters: number;
-  calories?: number;
-}) => {
-  const response = await api.post('/activities/cycling', data);
-  return unwrap(response.data);
-};
-
 export const createGoal = async (data: {
-  scope?: 'ALL' | 'RUN' | 'BIKE';
+  scope?: 'ALL' | 'RUN';
   period?: 'WEEK' | 'MONTH';
   targetWorkouts: number;
   startsAt?: string;

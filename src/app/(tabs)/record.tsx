@@ -88,7 +88,7 @@ export default function RecordScreen() {
             title={sport.title}
             subtitle={sport.subtitle}
             icon={sportIcons.running}
-            onStart={() => handleStart(sport.trackingType ?? 'normal')}
+            onStart={() => handleStart(sport.trackingType ?? 'RUN')}
           />
         ))}
 

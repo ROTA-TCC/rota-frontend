@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
@@ -65,10 +65,6 @@ export default function SettingsScreen() {
       active = false;
     };
   }, []);
-
-  const showComingSoon = (title: string) => {
-    Alert.alert(title, t('settings.comingSoon'));
-  };
 
   const handleLogout = () => {
     setLogoutConfirmationVisible(true);
@@ -177,12 +173,12 @@ export default function SettingsScreen() {
           <SettingsItem
             icon={FileTextIcon}
             label={t('settings.terms')}
-            onPress={() => showComingSoon(t('settings.terms'))}
+            onPress={() => router.push('/termos')}
           />
           <SettingsItem
             icon={ShieldIcon}
             label={t('settings.privacy')}
-            onPress={() => showComingSoon(t('settings.privacy'))}
+            onPress={() => router.push('/politica-de-privacidade')}
           />
         </SettingsGroup>
       </ScrollView>

@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,8 @@ import {
   type RankingPeriod,
 } from '@/services/api/rankingService';
 import { UserAvatar } from '@/components/common/UserAvatar';
+import { ClubSheet } from '@/components/leaderboards/ClubSheet';
+import { type ActiveClub, readActiveClub, writeActiveClub } from '@/services/activeClubSetting';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
 
@@ -66,11 +67,36 @@ export default function BestRunnersScreen() {
   const [me, setMe] = useState<RankingMember | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [clubSheetVisible, setClubSheetVisible] = useState(false);
+  const [activeClub, setActiveClub] = useState<ActiveClub | null>(null);
+  const [clubToast, setClubToast] = useState('');
+  const clubToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Debounce: evita uma chamada à API a cada tecla da pesquisa.
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    let active = true;
+
+    readActiveClub()
+      .then((club) => {
+        if (active) setActiveClub(club);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (clubToastTimer.current) clearTimeout(clubToastTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -112,21 +138,20 @@ export default function BestRunnersScreen() {
     router.replace('/(tabs)/leaderboards');
   };
 
-  const handleResetFilters = () => {
-    setSearch('');
-    setActivePeriod('Semana');
-    setActiveCategory('Geral');
+  const handleOpenClubSheet = () => {
+    setClubSheetVisible(true);
   };
 
-  const handleOptions = () => {
-    Alert.alert(
-      'Filtros do ranking',
-      `Período: ${activePeriod}\nCategoria: ${activeCategory}`,
-      [
-        { text: 'Fechar', style: 'cancel' },
-        { text: 'Limpar filtros', onPress: handleResetFilters },
-      ]
-    );
+  const showClubToast = (message: string) => {
+    setClubToast(message);
+    if (clubToastTimer.current) clearTimeout(clubToastTimer.current);
+    clubToastTimer.current = setTimeout(() => setClubToast(''), 2600);
+  };
+
+  const handleApplyClub = async (club: ActiveClub | null) => {
+    setActiveClub(club);
+    await writeActiveClub(club);
+    showClubToast(club ? `${t('A competir por')} ${club.name}` : t('Sem clube ativo'));
   };
 
   const openProfile = (userId?: string) => {
@@ -191,13 +216,13 @@ export default function BestRunnersScreen() {
         <Text style={styles.headerTitle}><T k="Best Runners" /></Text>
 
         <Pressable
-          onPress={handleOptions}
+          onPress={handleOpenClubSheet}
           hitSlop={8}
           style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
           accessibilityRole="button"
-          accessibilityLabel={t("Opções do ranking")}
+          accessibilityLabel={t("Clube ativo")}
         >
-          <Ionicons name="options-outline" size={20} color={colors.textPrimary} />
+          <Ionicons name="people-outline" size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
 
@@ -353,6 +378,24 @@ export default function BestRunnersScreen() {
             <Text style={styles.stickyRankText}>{me.rank}º</Text>
             {renderTrend(me.direction, me.positionDelta)}
           </View>
+        </View>
+      ) : null}
+
+      <ClubSheet
+        visible={clubSheetVisible}
+        activeClub={activeClub}
+        onClose={() => setClubSheetVisible(false)}
+        onApply={handleApplyClub}
+      />
+
+      {clubToast ? (
+        <View
+          style={[styles.clubToast, { bottom: Math.max(insets.bottom, 14) + 24 }]}
+          accessibilityRole="alert"
+          pointerEvents="none"
+        >
+          <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
+          <Text style={styles.clubToastText} numberOfLines={1}>{clubToast}</Text>
         </View>
       ) : null}
     </View>
@@ -638,5 +681,32 @@ const createStyles = (colors: LeaderboardsPalette) =>
       color: colors.textPrimary,
       fontSize: 15,
       fontWeight: '700',
+    },
+    clubToast: {
+      position: 'absolute',
+      left: 18,
+      right: 18,
+      zIndex: 10001,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 9,
+      paddingHorizontal: 18,
+      paddingVertical: 12,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.24,
+      shadowRadius: 18,
+      elevation: 16,
+    },
+    clubToastText: {
+      flexShrink: 1,
+      color: colors.textPrimary,
+      fontSize: 13,
+      fontWeight: '600',
     },
   });

@@ -31,12 +31,18 @@ import {
   getSportFromTrackingType,
 } from '@/constants/activityOptions';
 import {
+  RUN_TYPE_OPTIONS,
+  getRunTypeFromTrackingType,
+  type RunType,
+} from '@/constants/runTypes';
+import {
   useActivityFormColors,
   type ActivityFormPalette,
 } from '@/constants/activityFormTheme';
 import { useActivityDraft } from '@/providers/ActivityDraftProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { createRun } from '@/services/api/runService';
+import { readDefaultShoe, recordShoeUsage } from '@/services/shoeSetting';
 import { registerDistanceRecord } from '@/services/localRecords';
 import type { ActivityMedia, PublishedActivity } from '@/types/activity';
 import type { SportId } from '@/types/record';
@@ -55,7 +61,10 @@ export default function ActivityDetailsScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [sport, setSport] = useState<SportId>(() =>
-    getSportFromTrackingType(draft?.sourceType ?? 'normal')
+    getSportFromTrackingType(draft?.sourceType ?? 'RUN')
+  );
+  const [runType, setRunType] = useState<RunType>(() =>
+    getRunTypeFromTrackingType(draft?.sourceType)
   );
   const [tag, setTag] = useState('Treino');
   const [effort, setEffort] = useState('Moderado');
@@ -107,19 +116,28 @@ export default function ActivityDetailsScreen() {
     setIsSaving(true);
 
     try {
-      const created = await createRun(draft.run);
+      const created = await createRun({ ...draft.run, type: runType });
       const isRecord = await registerDistanceRecord(
         draft.run.distanceMeters
       );
 
+      // Tênis padrão: contabiliza km rodado (`kmUsed`) no tênis escolhido.
+      try {
+        const shoe = await readDefaultShoe();
+        if (shoe) await recordShoeUsage(shoe.id, draft.run.distanceMeters);
+      } catch {
+        // best-effort
+      }
+
       const activity: PublishedActivity = {
         id: created?.id ?? String(Date.now()),
         run: draft.run,
-        sourceType: draft.sourceType,
+        sourceType: runType,
         createdAt: draft.createdAt,
         title: title.trim(),
         description: description.trim(),
         sport,
+        runType,
         tag,
         effort,
         privateNotes: privateNotes.trim(),
@@ -214,6 +232,18 @@ export default function ActivityDetailsScreen() {
                   placeholder={t("Como foi? Compartilhe mais informações...")}
                   maxLength={500}
                   multiline
+                />
+
+                <SelectField
+                  label={t("Tipo de corrida")}
+                  value={runType}
+                  options={RUN_TYPE_OPTIONS}
+                  onSelect={(value) => {
+                    const nextRunType = getRunTypeFromTrackingType(value);
+                    setRunType(nextRunType);
+                    setSport(getSportFromTrackingType(nextRunType));
+                  }}
+                  modalTitle="Tipo de corrida"
                 />
 
                 <SelectField

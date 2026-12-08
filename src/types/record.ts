@@ -1,6 +1,5 @@
 export type SportId =
   | 'running'
-  | 'cycling'
   | 'strength'
   | 'walk'
   | 'trail'

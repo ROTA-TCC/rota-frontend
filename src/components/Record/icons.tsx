@@ -122,7 +122,6 @@ export function ChevronRightIcon({ size = 20, color = '#52525B' }: IconProps) {
 
 export const sportIcons: Record<SportId, ComponentType<IconProps>> = {
   running: RunningSportIcon,
-  cycling: CyclingSportIcon,
   strength: StrengthSportIcon,
   walk: WalkSportIcon,
   trail: TrailSportIcon,

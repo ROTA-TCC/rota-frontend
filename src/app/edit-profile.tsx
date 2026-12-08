@@ -214,19 +214,19 @@ export default function EditProfileScreen() {
     const phoneDigits = values.phone.replace(/\D/g, '');
 
     if (values.fullName.trim().length < 3) {
-      nextErrors.fullName = 'Informe seu nome completo.';
+      nextErrors.fullName = t("Informe seu nome completo.");
     }
 
     if (phoneDigits.length > 0 && phoneDigits.length < 10) {
-      nextErrors.phone = 'Informe um telefone válido.';
+      nextErrors.phone = t("Informe um telefone válido.");
     }
 
     if (!EMAIL_PATTERN.test(values.email.trim())) {
-      nextErrors.email = 'Informe um e-mail válido.';
+      nextErrors.email = t("Informe um e-mail válido.");
     }
 
     if (!USERNAME_PATTERN.test(values.username.trim())) {
-      nextErrors.username = 'Use @ e de 3 a 30 caracteres.';
+      nextErrors.username = t("Use @ e de 3 a 30 caracteres.");
     }
 
     setErrors(nextErrors);

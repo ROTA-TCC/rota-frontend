@@ -5,7 +5,6 @@ export const MAX_ACTIVITY_MEDIA = 6;
 
 export const SPORT_OPTIONS: ActivitySelectOption[] = [
   { value: 'running', label: 'Corrida', icon: 'footsteps-outline' },
-  { value: 'cycling', label: 'Pedalada', icon: 'bicycle-outline' },
   { value: 'walk', label: 'Caminhada', icon: 'walk-outline' },
   { value: 'trail', label: 'Trilha', icon: 'trail-sign-outline' },
   { value: 'treadmill', label: 'Esteira', icon: 'timer-outline' },
@@ -14,7 +13,6 @@ export const SPORT_OPTIONS: ActivitySelectOption[] = [
 
 export const SPORT_LABELS: Record<SportId, string> = {
   running: 'Corrida',
-  cycling: 'Pedalada',
   walk: 'Caminhada',
   trail: 'Trilha',
   treadmill: 'Corrida na esteira',
@@ -100,12 +98,19 @@ export const MAP_TYPE_OPTIONS: (ActivitySelectOption & { value: ActivityMapType 
 const TRACKING_TYPE_TO_SPORT: Record<string, SportId> = {
   normal: 'running',
   running: 'running',
-  bike: 'cycling',
-  cycling: 'cycling',
+  run: 'running',
+  RUN: 'running',
   strength: 'strength',
   walk: 'walk',
+  WALK: 'walk',
   trail: 'trail',
+  TRAIL_RUN: 'trail',
   treadmill: 'treadmill',
+  HIKING: 'trail',
+  HALF_MARATHON: 'running',
+  MARATHON: 'running',
+  CROSS_COUNTRY: 'trail',
+  RACE_WALK: 'walk',
 };
 
 export const getSportFromTrackingType = (trackingType: string): SportId =>

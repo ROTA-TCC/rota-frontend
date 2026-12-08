@@ -130,6 +130,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="idioma" options={{ headerShown: false }} />
         <Stack.Screen name="salvos" options={{ headerShown: false }} />
         <Stack.Screen name="politica-de-privacidade" options={{ headerShown: false }} />
+        <Stack.Screen name="termos" options={{ headerShown: false }} />
         <Stack.Screen name="perguntas-frequentes" options={{ headerShown: false }} />
         <Stack.Screen name="add-shoe" options={{ headerShown: false }} />
         <Stack.Screen name="athlete-profile" options={{ headerShown: false }} />
@@ -139,6 +140,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="plans" options={{ headerShown: false }} />
         <Stack.Screen name="profile/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="post/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="activity/daily" options={{ headerShown: false }} />
         <Stack.Screen name="activity/heart-rate" options={{ headerShown: false }} />
         <Stack.Screen name="activity/calories" options={{ headerShown: false }} />
         <Stack.Screen

@@ -346,7 +346,7 @@ export default function MapaScreen() {
           // O chip Rotas fica sempre destacado: um dos dois modos está ativo.
           active = true;
           if (mapMode === 'mapa') {
-            label = 'Somente mapa';
+            label = "Somente mapa";
           }
         } else {
           const option = findFilterOption(id, selection[id]);

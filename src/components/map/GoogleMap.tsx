@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Dimensions,
+  Linking,
   StyleSheet,
+  Text,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -12,6 +15,7 @@ import MapView, {
   Polygon,
   Polyline,
   PROVIDER_GOOGLE,
+  type Details,
   type MapType,
   type Region,
 } from 'react-native-maps';
@@ -21,10 +25,14 @@ import {
 } from '@/constants/mapLayers';
 import { useMapSettings } from '@/providers/MapSettingsProvider';
 import { useTheme } from '@/providers/ThemeProvider';
+import {
+  fetchCycleways,
+  type Cycleway,
+  type CyclewayBounds,
+} from '@/services/api/cyclewaysService';
 import { haversineMeters } from '@/utils/routeDrawing';
 import { poiCategoryIcon } from '@/utils/poi';
 import {
-  buildCycleways,
   buildHeatmapPoints,
   buildTerrainCells,
   getViewWidthKm,
@@ -38,6 +46,8 @@ interface GoogleMapProps {
   pois?: { latitude: number; longitude: number; title?: string; category?: string }[];
   /** Chamado ao tocar em um marcador de ponto de interesse. */
   onPoiPress?: (poiIndex: number) => void;
+  /** Chamado ao tocar em uma ciclovia real do OpenStreetMap. */
+  onCyclewayPress?: (cycleway: Cycleway) => void;
   showMarker?: boolean;
   routeColor?: string;
   fitToRoute?: boolean;
@@ -107,6 +117,40 @@ function buildRegion(
   };
 }
 
+const regionToCyclewayBounds = (region: Region): CyclewayBounds => {
+  const latitudeDelta = Number.isFinite(region.latitudeDelta)
+    ? Math.abs(region.latitudeDelta)
+    : 0;
+  const longitudeDelta = Number.isFinite(region.longitudeDelta)
+    ? Math.abs(region.longitudeDelta)
+    : 0;
+  const latitude = Number.isFinite(region.latitude) ? region.latitude : 0;
+  const longitude = Number.isFinite(region.longitude) ? region.longitude : 0;
+
+  return {
+    south: latitude - latitudeDelta / 2,
+    west: longitude - longitudeDelta / 2,
+    north: latitude + latitudeDelta / 2,
+    east: longitude + longitudeDelta / 2,
+  };
+};
+
+const CYCLEWAY_COLORS: Record<Cycleway['kind'], string> = {
+  cycleway: '#2E86AB',
+  designated: '#3A7D44',
+  lane: '#D9822B',
+  track: '#237A73',
+  shared: '#7A6A9E',
+};
+
+const CYCLEWAY_KIND_LABELS: Record<Cycleway['kind'], string> = {
+  cycleway: 'Ciclovia',
+  designated: 'Via para ciclistas',
+  lane: 'Ciclofaixa',
+  track: 'Ciclovia protegida',
+  shared: 'Via compartilhada',
+};
+
 export function GoogleMap({
   center,
   zoom,
@@ -114,6 +158,7 @@ export function GoogleMap({
   route,
   pois,
   onPoiPress,
+  onCyclewayPress,
   showMarker = false,
   routeColor = '#ff4500',
   fitToRoute = false,
@@ -153,6 +198,7 @@ export function GoogleMap({
   );
   const [latitude, longitude] = center;
   const [overlayAnchor, setOverlayAnchor] = useState<[number, number]>(center);
+  const [mapRegion, setMapRegion] = useState<Region>(initialRegion);
   const overlayAnchorRef = useRef<[number, number]>(center);
   const lastDrawPointRef = useRef<{
     point: [number, number];
@@ -193,6 +239,56 @@ export function GoogleMap({
       emitDrawPoint(coordinate.latitude, coordinate.longitude);
     },
     [emitDrawPoint]
+  );
+
+  const callerOnRegionChangeComplete = rest.onRegionChangeComplete;
+  const handleRegionChangeComplete = useCallback(
+    (region: Region, details: Details) => {
+      setMapRegion(region);
+      callerOnRegionChangeComplete?.(region, details);
+    },
+    [callerOnRegionChangeComplete]
+  );
+
+  const handleCyclewayPress = useCallback(
+    (cycleway: Cycleway) => {
+      if (onCyclewayPress) {
+        onCyclewayPress(cycleway);
+        return;
+      }
+
+      const details = [
+        CYCLEWAY_KIND_LABELS[cycleway.kind],
+        cycleway.surface ? `Piso: ${cycleway.surface}` : null,
+        cycleway.oneway ? 'Sentido único' : null,
+        cycleway.lit === true
+          ? 'Iluminada'
+          : cycleway.lit === false
+            ? 'Sem iluminação'
+            : null,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const buttons = [
+        ...(cycleway.osmUrl
+          ? [
+              {
+                text: 'Abrir no OpenStreetMap',
+                onPress: () => {
+                  if (cycleway.osmUrl) {
+                    void Linking.openURL(cycleway.osmUrl).catch(() => undefined);
+                  }
+                },
+              },
+            ]
+          : []),
+        { text: 'Fechar', style: 'cancel' as const },
+      ];
+
+      Alert.alert(cycleway.name ?? 'Ciclovia', details, buttons);
+    },
+    [onCyclewayPress]
   );
 
   useEffect(() => {
@@ -238,10 +334,54 @@ export function GoogleMap({
     );
   }, [activeHeatmap, overlayAnchor, personalRoute, zoom]);
 
-  const cycleways = useMemo(
-    () => (showCycleways ? buildCycleways(overlayAnchor, zoom) : []),
-    [overlayAnchor, showCycleways, zoom]
-  );
+  const [cycleways, setCycleways] = useState<Cycleway[]>([]);
+  const [cyclewaysLoading, setCyclewaysLoading] = useState(false);
+  const [cyclewaysError, setCyclewaysError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!showCycleways) {
+      setCycleways([]);
+      setCyclewaysLoading(false);
+      setCyclewaysError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    setCycleways([]);
+    setCyclewaysError(null);
+
+    const timer = setTimeout(() => {
+      setCyclewaysLoading(true);
+
+      fetchCycleways(regionToCyclewayBounds(mapRegion), {
+        signal: controller.signal,
+      })
+        .then((realCycleways) => {
+          if (cancelled) return;
+          setCycleways(realCycleways);
+        })
+        .catch((error: unknown) => {
+          if (cancelled || controller.signal.aborted) return;
+          const message =
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível carregar as ciclovias.';
+          setCyclewaysError(message);
+          setCycleways([]);
+        })
+        .finally(() => {
+          if (!cancelled) setCyclewaysLoading(false);
+        });
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mapRegion, showCycleways]);
 
   const terrainCells = useMemo(
     () =>
@@ -405,6 +545,7 @@ export function GoogleMap({
         rotateEnabled={drawingEnabled ? false : (rest.rotateEnabled ?? true)}
         onPanDrag={drawingEnabled ? handleDrawEvent : rest.onPanDrag}
         onPress={drawingEnabled ? handleDrawEvent : rest.onPress}
+        onRegionChangeComplete={handleRegionChangeComplete}
       >
         {heatmapVisual ? (
           <Heatmap
@@ -431,15 +572,16 @@ export function GoogleMap({
           />
         ))}
 
-        {cycleways.map((coordinates, index) => (
+        {cycleways.map((cycleway) => (
           <Polyline
-            key={`cycleway-${index}`}
-            coordinates={coordinates}
-            strokeColor="rgba(46, 134, 171, 0.92)"
-            strokeWidth={4}
+            key={cycleway.id}
+            coordinates={cycleway.coordinates}
+            strokeColor={CYCLEWAY_COLORS[cycleway.kind]}
+            strokeWidth={cycleway.kind === 'lane' ? 3 : 4}
             lineCap="round"
             lineJoin="round"
-            lineDashPattern={[10, 7]}
+            tappable
+            onPress={() => handleCyclewayPress(cycleway)}
             zIndex={3}
           />
         ))}
@@ -627,6 +769,20 @@ export function GoogleMap({
           </Marker>
         ))}
       </MapView>
+
+      {showCycleways ? (
+        <View style={styles.cyclewaysStatus} pointerEvents="none">
+          <Text style={styles.cyclewaysStatusText} numberOfLines={1}>
+            {cyclewaysLoading
+              ? 'Carregando ciclovias reais…'
+              : cyclewaysError
+                ? 'Ciclovias indisponíveis · tente novamente'
+                : cycleways.length === 0
+                  ? 'Nenhuma ciclovia nesta área'
+                  : 'Ciclovias © OpenStreetMap contributors'}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -634,6 +790,21 @@ export function GoogleMap({
 const createStyles = (isDark: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: isDark ? '#070707' : '#F5F5F7', overflow: 'hidden' },
+    cyclewaysStatus: {
+      position: 'absolute',
+      right: 10,
+      bottom: 10,
+      maxWidth: '72%',
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      borderRadius: 8,
+      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(255, 255, 255, 0.86)',
+    },
+    cyclewaysStatusText: {
+      color: isDark ? '#F5F5F7' : '#1F2937',
+      fontSize: 10,
+      fontWeight: '600',
+    },
     markerOuter: {
       width: 20,
       height: 20,
