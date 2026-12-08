@@ -1,30 +1,48 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useMapColors, type MapPalette } from '@/constants/mapTheme';
+import { MAP_FILTER_LABELS, type MapFilterId } from '@/utils/mapFilters';
 
-const filters = ['Rotas', 'Extensão', 'Dificuldade', 'Elevação'];
-
-interface MapFilterCarouselProps {
-  onFilterPress?: (filter: string) => void;
+export interface MapFilterChip {
+  id: MapFilterId;
+  label: string;
+  /** Filtro com opção escolhida (ou modo diferente do padrão). */
+  active?: boolean;
 }
 
-export const MapFilterCarousel = ({ onFilterPress }: MapFilterCarouselProps) => {
+const DEFAULT_CHIPS: MapFilterChip[] = (
+  ['rotas', 'extensao', 'dificuldade', 'elevacao'] as const
+).map((id, index) => ({
+  id,
+  label: MAP_FILTER_LABELS[id],
+  active: index === 0,
+}));
+
+interface MapFilterCarouselProps {
+  chips?: MapFilterChip[];
+  onFilterPress?: (filter: MapFilterId) => void;
+}
+
+export const MapFilterCarousel = ({
+  chips = DEFAULT_CHIPS,
+  onFilterPress,
+}: MapFilterCarouselProps) => {
   const colors = useMapColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.carousel}>
-      {filters.map((filter, index) => (
+      {chips.map((chip) => (
         <TouchableOpacity
-          key={filter}
-          style={[styles.chip, index === 0 && styles.activeChip]}
-          onPress={() => onFilterPress?.(filter)}
+          key={chip.id}
+          style={[styles.chip, chip.active && styles.activeChip]}
+          onPress={() => onFilterPress?.(chip.id)}
+          accessibilityRole="button"
+          accessibilityLabel={chip.label}
         >
-          <Text style={[styles.chipText, index === 0 && styles.activeChipText]}>{filter}</Text>
-          {index === 0 && (
-            <Ionicons name="chevron-down" size={10} color={colors.accent} style={{ marginLeft: 4 }} />
-          )}
+          <Text style={[styles.chipText, chip.active && styles.activeChipText]}>
+            {chip.label}
+          </Text>
         </TouchableOpacity>
       ))}
     </ScrollView>

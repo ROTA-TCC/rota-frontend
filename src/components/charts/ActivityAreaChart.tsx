@@ -18,6 +18,7 @@ import Svg, {
 } from 'react-native-svg';
 import { useExploreColors } from '@/constants/exploreTheme';
 import type { ChartPoint } from '@/types/explore';
+import { useT } from '@/providers/I18nProvider';
 
 interface ActivityAreaChartProps {
   data: ChartPoint[];
@@ -74,6 +75,7 @@ export function ActivityAreaChart({
   highlightIndex = 0,
   height = 120,
 }: ActivityAreaChartProps) {
+  const t = useT();
   const colors = useExploreColors();
   const [containerWidth, setContainerWidth] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(highlightIndex);
@@ -256,7 +258,7 @@ export function ActivityAreaChart({
             style={StyleSheet.absoluteFill}
             onPress={handlePress}
             accessibilityRole="adjustable"
-            accessibilityLabel="Gráfico de passos por hora"
+            accessibilityLabel={t("Gráfico de passos por hora")}
             accessibilityValue={{ text: `${selectedLabel}: ${selectedPoint.value} passos` }}
             accessibilityActions={[
               { name: 'increment', label: 'Próximo horário' },

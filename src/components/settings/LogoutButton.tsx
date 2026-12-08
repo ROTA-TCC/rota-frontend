@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
 import { LogoutIcon } from './icons';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface LogoutButtonProps {
   onPress: () => void;
@@ -9,6 +10,7 @@ interface LogoutButtonProps {
 
 export function LogoutButton({ onPress }: LogoutButtonProps) {
   const colors = useSettingsColors();
+  const { t } = useI18n();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
@@ -17,11 +19,11 @@ export function LogoutButton({ onPress }: LogoutButtonProps) {
       activeOpacity={0.7}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Sair"
+      accessibilityLabel={t('settings.logout')}
       testID="logout-button"
     >
       <LogoutIcon size={18} color={colors.logout} />
-      <Text style={styles.label}>Sair</Text>
+      <Text style={styles.label}>{t('settings.logout')}</Text>
     </TouchableOpacity>
   );
 }

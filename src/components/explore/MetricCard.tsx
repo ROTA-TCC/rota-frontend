@@ -2,6 +2,7 @@ import React, { useMemo, type ComponentType } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
 import { ChevronRightIcon, type IconProps } from './icons';
+import { T } from '@/i18n/T';
 
 type MetricCardVariant = 'dark' | 'accent';
 
@@ -67,7 +68,7 @@ export function MetricCard({
             { color: isAccent ? colors.caloriesPillLabel : colors.textMuted },
           ]}
         >
-          MÉDIA
+          <T k="MÉDIA" />
         </Text>
         <Text
           style={[

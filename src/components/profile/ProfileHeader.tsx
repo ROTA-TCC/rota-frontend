@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme';
 import { ProBadge } from '@/components/plans/ProBadge';
 import { VerifiedIcon } from './icons';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface ProfileHeaderProps {
   name: string;
@@ -39,6 +41,7 @@ export function ProfileHeader({
   onFollowersPress,
   onFollowingPress,
 }: ProfileHeaderProps) {
+  const t = useT();
   const colors = useProfileColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -58,7 +61,7 @@ export function ProfileHeader({
         <Text style={styles.name}>{name}</Text>
         {isPro && <ProBadge size="sm" />}
         {verified && (
-          <View style={styles.verifiedBadge} accessibilityLabel="Perfil verificado">
+          <View style={styles.verifiedBadge} accessibilityLabel={t("Perfil verificado")}>
             <VerifiedIcon size={12} color={colors.accentText} />
           </View>
         )}
@@ -74,7 +77,7 @@ export function ProfileHeader({
           accessibilityLabel={`${followers} seguidores`}
         >
           <Text style={styles.statValue}>{formatCompactNumber(followers)}</Text>
-          <Text style={styles.statLabel}>seguidores</Text>
+          <Text style={styles.statLabel}><T k="seguidores" /></Text>
         </Pressable>
 
         <View style={styles.statDivider} />
@@ -88,7 +91,7 @@ export function ProfileHeader({
           accessibilityLabel={`${following} seguindo`}
         >
           <Text style={styles.statValue}>{formatCompactNumber(following)}</Text>
-          <Text style={styles.statLabel}>seguindo</Text>
+          <Text style={styles.statLabel}><T k="seguindo" /></Text>
         </Pressable>
       </View>
     </View>

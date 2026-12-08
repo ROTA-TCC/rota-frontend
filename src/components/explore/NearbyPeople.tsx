@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
 import type { NearbyPerson } from '@/types/explore';
 import { PersonIcon } from './icons';
+import { T } from '@/i18n/T';
 
 interface NearbyPeopleProps {
   people: NearbyPerson[];
@@ -50,7 +51,7 @@ export function NearbyPeople({ people, onPersonPress }: NearbyPeopleProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Pessoas por perto</Text>
+      <Text style={styles.title}><T k="Pessoas por perto" /></Text>
 
       <ScrollView
         horizontal

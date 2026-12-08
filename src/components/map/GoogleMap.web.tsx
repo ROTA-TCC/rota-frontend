@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { T } from '@/i18n/T';
 
 export function GoogleMap(props: any) {
   return (
     <View style={[styles.container, props.style]}>
-      <Text style={styles.text}>Mapa disponível no app nativo</Text>
+      <Text style={styles.text}><T k="Mapa disponível no app nativo" /></Text>
     </View>
   );
 }

@@ -18,6 +18,7 @@ export interface ProfileMeResponse {
     peso: number | null;
     altura: number | null;
     idade: number | null;
+    genero: string | null;
     nivelDificuldade: string | null;
     fullName: string | null;
     phone: string | null;

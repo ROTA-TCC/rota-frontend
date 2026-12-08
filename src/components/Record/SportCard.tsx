@@ -2,6 +2,7 @@ import React, { useMemo, type ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
 import { ChevronRightIcon, PlayIcon, type IconProps } from './icons';
+import { T } from '@/i18n/T';
 
 interface SportCardProps {
   title: string;
@@ -38,7 +39,7 @@ export function SportCard({ title, subtitle, icon: Icon, onStart }: SportCardPro
         accessibilityLabel={`Iniciar ${title}`}
       >
         <PlayIcon size={16} color={colors.buttonText} />
-        <Text style={styles.startText}>Início</Text>
+        <Text style={styles.startText}><T k="Início" /></Text>
       </Pressable>
     </View>
   );

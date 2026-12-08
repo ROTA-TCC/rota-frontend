@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme';
 import { PostAction } from './PostAction';
 import { CommentIcon, HeartIcon, MoreIcon } from './icons';
+import { useT } from '@/providers/I18nProvider';
 
 interface PostCardProps {
   author: string;
@@ -29,6 +30,7 @@ export function PostCard({
   onLikePress,
   onMorePress,
 }: PostCardProps) {
+  const t = useT();
   const colors = useProfileColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -48,8 +50,8 @@ export function PostCard({
 
       <View style={styles.footer}>
         <View style={styles.actions}>
-          <PostAction icon={CommentIcon} count={comments} label="Comentários" onPress={onCommentPress} />
-          <PostAction icon={HeartIcon} count={likes} label="Curtidas" onPress={onLikePress} />
+          <PostAction icon={CommentIcon} count={comments} label={t("Comentários")} onPress={onCommentPress} />
+          <PostAction icon={HeartIcon} count={likes} label={t("Curtidas")} onPress={onLikePress} />
         </View>
 
         <TouchableOpacity
@@ -57,7 +59,7 @@ export function PostCard({
           activeOpacity={0.7}
           onPress={onMorePress}
           accessibilityRole="button"
-          accessibilityLabel="Mais opções"
+          accessibilityLabel={t("Mais opções")}
         >
           <MoreIcon size={20} color={colors.textSecondary} />
         </TouchableOpacity>

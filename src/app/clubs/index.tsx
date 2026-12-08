@@ -25,6 +25,8 @@ import {
   useLeaderboardsColors,
   type LeaderboardsPalette,
 } from '@/constants/leaderboardsTheme';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface FilterOption {
   id: ClubFilter;
@@ -41,6 +43,7 @@ const FILTERS: FilterOption[] = [
 ];
 
 export default function ClubsScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useLeaderboardsColors();
@@ -118,15 +121,11 @@ export default function ClubsScreen() {
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newLocation, setNewLocation] = useState('');
-  const [newChallengeTitle, setNewChallengeTitle] = useState('');
-  const [newChallengeTarget, setNewChallengeTarget] = useState('');
 
   const handleCreateClub = () => {
     setNewName('');
     setNewDescription('');
     setNewLocation('');
-    setNewChallengeTitle('');
-    setNewChallengeTarget('');
     setCreateVisible(true);
   };
 
@@ -141,8 +140,6 @@ export default function ClubsScreen() {
         name: newName.trim(),
         description: newDescription.trim() || undefined,
         location: newLocation.trim() || undefined,
-        challengeTitle: newChallengeTitle.trim() || undefined,
-        challengeTargetKm: newChallengeTarget ? Number(newChallengeTarget) : undefined,
       });
       setCreateVisible(false);
       // refresh list
@@ -174,13 +171,7 @@ export default function ClubsScreen() {
   };
 
   const handleViewClub = (club: Club) => {
-    Alert.alert(
-      club.name,
-      `${club.description}\n\n${club.tags.join(' • ')}\n${club.locationLabel} · ${club.members.toLocaleString(
-        'pt-BR'
-      )} membros`,
-      [{ text: 'Fechar', style: 'cancel' }]
-    );
+    router.push(`/clubs/${club.id}`);
   };
 
   const renderClubCard = (club: Club) => (
@@ -203,7 +194,7 @@ export default function ClubsScreen() {
               name="checkmark-circle"
               size={14}
               color={colors.accent}
-              accessibilityLabel="Clube verificado"
+              accessibilityLabel={t("Clube verificado")}
             />
           )}
         </View>
@@ -228,7 +219,7 @@ export default function ClubsScreen() {
       </View>
 
       <View style={styles.clubAction}>
-        <Text style={styles.clubActionText}>Ver</Text>
+        <Text style={styles.clubActionText}><T k="Ver" /></Text>
       </View>
     </Pressable>
   );
@@ -243,9 +234,9 @@ export default function ClubsScreen() {
             hitSlop={8}
             style={styles.seeAll}
             accessibilityRole="button"
-            accessibilityLabel="Ver todos os clubes"
+            accessibilityLabel={t("Ver todos os clubes")}
           >
-            <Text style={styles.seeAllText}>Ver todos</Text>
+            <Text style={styles.seeAllText}><T k="Ver todos" /></Text>
             <Ionicons name="chevron-forward" size={12} color={colors.accent} />
           </Pressable>
         )}
@@ -256,9 +247,9 @@ export default function ClubsScreen() {
       {clubs.length === 0 && (
         <View style={styles.emptyState}>
           <Ionicons name="search-outline" size={30} color={colors.textSecondary} />
-          <Text style={styles.emptyTitle}>Nenhum clube encontrado</Text>
+          <Text style={styles.emptyTitle}><T k="Nenhum clube encontrado" /></Text>
           <Text style={styles.emptyText}>
-            Tente buscar por outro nome ou ajuste os filtros.
+            <T k="Tente buscar por outro nome ou ajuste os filtros." />
           </Text>
         </View>
       )}
@@ -273,19 +264,19 @@ export default function ClubsScreen() {
           hitSlop={8}
           style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
           accessibilityRole="button"
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t("Voltar")}
         >
           <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
         </Pressable>
 
-        <Text style={styles.headerTitle}>Explorar Clubes</Text>
+        <Text style={styles.headerTitle}><T k="Explorar Clubes" /></Text>
 
         <Pressable
           onPress={handleCreateClub}
           hitSlop={8}
           style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
           accessibilityRole="button"
-          accessibilityLabel="Criar clube"
+          accessibilityLabel={t("Criar clube")}
         >
           <Ionicons name="add" size={20} color={colors.textPrimary} />
         </Pressable>
@@ -312,19 +303,19 @@ export default function ClubsScreen() {
                 onChangeText={setSearch}
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => setIsSearchFocused(false)}
-                placeholder="Buscar por nome, cidade ou estilo..."
+                placeholder={t("Buscar por nome, cidade ou estilo...")}
                 placeholderTextColor={colors.textSecondary}
                 returnKeyType="search"
                 autoCapitalize="none"
                 autoCorrect={false}
-                accessibilityLabel="Buscar clubes"
+                accessibilityLabel={t("Buscar clubes")}
               />
               {!!search && (
                 <Pressable
                   onPress={() => setSearch('')}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel="Limpar busca"
+                  accessibilityLabel={t("Limpar busca")}
                 >
                   <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
                 </Pressable>
@@ -375,9 +366,9 @@ export default function ClubsScreen() {
               style={styles.createBanner}
             >
               <View style={styles.createBannerInfo}>
-                <Text style={styles.createBannerTitle}>Crie o seu próprio clube</Text>
+                <Text style={styles.createBannerTitle}><T k="Crie o seu próprio clube" /></Text>
                 <Text style={styles.createBannerSub}>
-                  Organize treinos, crie desafios e convide a sua comunidade.
+                  <T k="Organize treinos, crie desafios e convide a sua comunidade." />
                 </Text>
               </View>
 
@@ -388,10 +379,10 @@ export default function ClubsScreen() {
                   pressed && styles.createButtonPressed,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Criar novo clube"
+                accessibilityLabel={t("Criar novo clube")}
               >
                 <Ionicons name="add" size={14} color={colors.accentText} />
-                <Text style={styles.createButtonText}>Criar</Text>
+                <Text style={styles.createButtonText}><T k="Criar" /></Text>
               </Pressable>
             </LinearGradient>
 
@@ -421,15 +412,13 @@ export default function ClubsScreen() {
       <Modal visible={createVisible} animationType="slide" transparent onRequestClose={() => setCreateVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Criar clube</Text>
-            <TextInput style={styles.modalInput} placeholder="Nome do clube" value={newName} onChangeText={setNewName} />
-            <TextInput style={styles.modalInput} placeholder="Descrição" value={newDescription} onChangeText={setNewDescription} multiline />
-            <TextInput style={styles.modalInput} placeholder="Localização" value={newLocation} onChangeText={setNewLocation} />
-            <TextInput style={styles.modalInput} placeholder="Título do desafio" value={newChallengeTitle} onChangeText={setNewChallengeTitle} />
-            <TextInput style={styles.modalInput} placeholder="Meta (km)" value={newChallengeTarget} onChangeText={setNewChallengeTarget} keyboardType="numeric" />
+            <Text style={styles.modalTitle}><T k="Criar clube" /></Text>
+            <TextInput style={styles.modalInput} placeholder={t("Nome do clube")} value={newName} onChangeText={setNewName} />
+            <TextInput style={styles.modalInput} placeholder={t("Descrição")} value={newDescription} onChangeText={setNewDescription} multiline />
+            <TextInput style={styles.modalInput} placeholder={t("Localização")} value={newLocation} onChangeText={setNewLocation} />
             <View style={styles.modalActions}>
               <Pressable style={styles.modalCancel} onPress={() => setCreateVisible(false)}>
-                <Text style={styles.modalCancelText}>Cancelar</Text>
+                <Text style={styles.modalCancelText}><T k="Cancelar" /></Text>
               </Pressable>
               <Pressable style={[styles.modalSubmit, creating && styles.modalSubmitDisabled]} onPress={handleCreateSubmit} disabled={creating}>
                 <Text style={styles.modalSubmitText}>{creating ? 'Criando...' : 'Criar'}</Text>

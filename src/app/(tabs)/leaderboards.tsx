@@ -1,59 +1,58 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LeaderboardPodium } from '@/components/leaderboards/LeaderboardPodium';
 import { RankCard } from '@/components/leaderboards/RankCard';
 import { LeaderboardList } from '@/components/leaderboards/LeaderboardList';
 import { TopClubsList } from '@/components/leaderboards/TopClubCard';
-import { Confetti, ConfettiRef } from '@/components/leaderboards/Confetti';
 import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/leaderboardsTheme';
-import { getRanking, getRankingMe } from '@/services/api/rankingService';
+import {
+  getRanking,
+  getRankingMe,
+  type RankingMember,
+} from '@/services/api/rankingService';
 import { listClubs } from '@/services/api/clubService';
 import { LeaderboardsSkeleton } from '@/components/skeleton/LeaderboardsSkeleton';
+import { useT } from '@/providers/I18nProvider';
 
 export default function LeaderboardsScreen() {
+  const t = useT();
   const router = useRouter();
-  const confettiRef = useRef<ConfettiRef>(null);
   const colors = useLeaderboardsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [loading, setLoading] = useState(true);
-  const [myRank, setMyRank] = useState(0);
-  const [top3, setTop3] = useState<{ rank: number; name: string; points: number; image?: string }[]>([]);
-  const [bestRunners, setBestRunners] = useState<{ name: string; points: number; rank: number; direction: 'up'; image: string }[]>([]);
-  const [topClubs, setTopClubs] = useState<{ name: string; members: number }[]>([]);
+  const [myRank, setMyRank] = useState<RankingMember | null>(null);
+  const [top3, setTop3] = useState<RankingMember[]>([]);
+  const [bestRunners, setBestRunners] = useState<RankingMember[]>([]);
+  const [topClubs, setTopClubs] = useState<{ id: string; name: string; members: number; logoUrl?: string | null; coverUrl?: string | null }[]>([]);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
         const [ranking, me, clubs] = await Promise.all([
-          getRanking({ limit: 10, offset: 0 }),
+          getRanking({ limit: 10, offset: 0, compare: 'week' }),
           getRankingMe(),
           listClubs(5, 0),
         ]);
         if (!active) return;
+
         const members = Array.isArray(ranking?.members) ? ranking.members : [];
-        setTop3(
-          members.slice(0, 3).map((m: any) => ({
-            rank: m.rank,
-            name: m.alias,
-            points: m.points,
-            image: m.avatarUrl || undefined,
-          })),
-        );
-        setBestRunners(
-          members.map((m: any) => ({
-            name: m.alias,
-            points: m.points,
-            rank: m.rank,
-            direction: 'up' as const,
-            image: m.avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-          })),
-        );
-        if (me?.me?.rank) setMyRank(me.me.rank);
+        setTop3(members.slice(0, 3));
+        setBestRunners(members);
+        setMyRank(me?.me ?? null);
+
         if (Array.isArray(clubs)) {
-          setTopClubs(clubs.map((c: any) => ({ name: c.name, members: c.members ?? 0 })));
+          setTopClubs(
+            clubs.map((c: any) => ({
+              id: c.id,
+              name: c.name,
+              members: c.members ?? 0,
+              logoUrl: c.logoUrl ?? null,
+              coverUrl: c.coverUrl ?? null,
+            })),
+          );
         }
       } catch {
         // keep empty
@@ -68,24 +67,28 @@ export default function LeaderboardsScreen() {
     return <LeaderboardsSkeleton />;
   }
 
+  const openRunnerProfile = (runner: RankingMember) => {
+    if (runner.userId) router.push(`/profile/${runner.userId}`);
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <LeaderboardPodium onTriggerConfetti={() => confettiRef.current?.fire()} top3={top3} />
-        <RankCard rank={myRank || 0} />
+        <LeaderboardPodium onRunnerPress={openRunnerProfile} top3={top3} />
+        <RankCard rank={myRank?.rank ?? 0} />
         <LeaderboardList
-          title="Melhores Corredores"
+          title={t("Melhores Corredores")}
           items={bestRunners}
           onPress={() => router.push('/best-runners')}
+          onItemPress={openRunnerProfile}
         />
         <TopClubsList
-          title="Clubes de Corrida Top"
+          title={t("Clubes de Corrida Top")}
           clubs={topClubs}
           onPress={() => router.push('/clubs')}
+          onClubPress={(club) => router.push(`/clubs/${club.id}`)}
         />
       </ScrollView>
-
-      <Confetti ref={confettiRef} count={80} manualstart={true} />
     </View>
   );
 }

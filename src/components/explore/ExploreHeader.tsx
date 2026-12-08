@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
-import { BellIcon, LogoMarkIcon, PersonIcon } from './icons';
+import { RotaLogo } from '@/components/brand/RotaLogo';
+import { BellIcon, PersonIcon } from './icons';
+import { useT } from '@/providers/I18nProvider';
 
 interface ExploreHeaderProps {
   avatarUrl?: string;
@@ -14,14 +16,13 @@ export function ExploreHeader({
   onAvatarPress,
   onNotificationsPress,
 }: ExploreHeaderProps) {
+  const t = useT();
   const colors = useExploreColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.logoCapsule}>
-        <LogoMarkIcon color={colors.textPrimary} />
-      </View>
+      <RotaLogo height={26} />
 
       <View style={styles.actions}>
         <TouchableOpacity
@@ -30,7 +31,7 @@ export function ExploreHeader({
           onPress={onNotificationsPress}
           disabled={!onNotificationsPress}
           accessibilityRole="button"
-          accessibilityLabel="Notificações"
+          accessibilityLabel={t("Notificações")}
         >
           <BellIcon size={16} color={colors.textPrimary} />
         </TouchableOpacity>
@@ -41,7 +42,7 @@ export function ExploreHeader({
           onPress={onAvatarPress}
           disabled={!onAvatarPress}
           accessibilityRole="button"
-          accessibilityLabel="Abrir perfil"
+          accessibilityLabel={t("Abrir perfil")}
         >
           {avatarUrl ? (
             <Image source={{ uri: avatarUrl }} style={styles.avatarImage} resizeMode="cover" />
@@ -61,16 +62,6 @@ const createStyles = (colors: ExplorePalette) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: 4,
-    },
-    logoCapsule: {
-      width: 48,
-      height: 26,
-      borderRadius: 13,
-      borderWidth: 1.5,
-      borderColor: colors.borderCapsule,
-      backgroundColor: colors.capsule,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     actions: {
       flexDirection: 'row',

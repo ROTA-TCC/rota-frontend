@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Text } from 'react-native';
+import { T } from '@/i18n/T';
 
 const ORANGE = '#FF8C00';
 
@@ -12,12 +13,10 @@ export function PrivacyHeader() {
         <View style={[styles.step, styles.activeStep]} />
       </View>
 
-      <Text style={styles.subtitle}>Privacidade</Text>
-      <Text style={styles.title}>Ocultar região</Text>
+      <Text style={styles.subtitle}><T k="Privacidade" /></Text>
+      <Text style={styles.title}><T k="Ocultar região" /></Text>
       <Text style={styles.description}>
-        Defina uma área no mapa para manter suas atividades privadas. Trajetos
-        iniciados ou finalizados dentro desta zona não serão exibidos
-        publicamente.
+        <T k="Defina uma área no mapa para manter suas atividades privadas. Trajetos iniciados ou finalizados dentro desta zona não serão exibidos publicamente." />
       </Text>
     </View>
   );

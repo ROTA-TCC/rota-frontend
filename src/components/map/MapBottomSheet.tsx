@@ -1,27 +1,52 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Modal, TouchableWithoutFeedback } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, Text, TouchableOpacity, Modal, TouchableWithoutFeedback } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMapColors, type MapPalette } from '@/constants/mapTheme';
+import { useT } from '@/providers/I18nProvider';
 
-interface MapOption {
+export interface MapSheetOption {
   id: string;
   title: string;
-  description: string;
+  description?: string;
+  /** Nome de ícone do MaterialCommunityIcons. */
   icon: string;
 }
 
-const options: MapOption[] = [
-  { id: 'rotas', title: 'Rotas', description: 'Recomendações de rotas baseadas em dados da comunidade.', icon: 'map-marker-path' },
-  { id: 'mapa', title: 'Somente mapa', description: 'Explore os heatmaps, pontos de interesse e outros detalhes em uma tela limpa.', icon: 'map-marker-outline' },
+/** Opções do modo do mapa: chip "Rotas". */
+export const MAP_MODE_OPTIONS: MapSheetOption[] = [
+  {
+    id: 'rotas',
+    title: 'Rotas',
+    description: 'Mostra as rotas sugeridas e os traçados no mapa.',
+    icon: 'map-marker-path',
+  },
+  {
+    id: 'mapa',
+    title: 'Somente mapa',
+    description: 'Esconde as rotas e deixa o mapa limpo, com pontos de interesse e camadas.',
+    icon: 'map-marker-outline',
+  },
 ];
 
 interface MapBottomSheetProps {
-  activeOption: string;
+  title?: string;
+  options: MapSheetOption[];
+  activeOption: string | null;
+  /** Mostra um spinner no cabeçalho (ex.: calculando elevação). */
+  loading?: boolean;
   onSelect: (optionId: string) => void;
   onClose: () => void;
 }
 
-export const MapBottomSheet = ({ activeOption, onSelect, onClose }: MapBottomSheetProps) => {
+export const MapBottomSheet = ({
+  title = 'Escolha recursos no mapa',
+  options,
+  activeOption,
+  loading = false,
+  onSelect,
+  onClose,
+}: MapBottomSheetProps) => {
+  const t = useT();
   const colors = useMapColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -33,26 +58,58 @@ export const MapBottomSheet = ({ activeOption, onSelect, onClose }: MapBottomShe
         </TouchableWithoutFeedback>
         <View style={styles.bottomSheet}>
           <View style={styles.sheetHeader}>
-            <Text style={styles.headerTitle}>Escolha recursos no mapa</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
+            <Text style={styles.headerTitle}>{title}</Text>
+            <View style={styles.headerActions}>
+              {loading ? (
+                <ActivityIndicator size="small" color={colors.accent} />
+              ) : null}
+              <TouchableOpacity
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={t("Fechar opções")}
+              >
+                <Ionicons name="close" size={24} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
           </View>
           <View style={styles.optionList}>
-            {options.map((option) => (
-              <TouchableOpacity key={option.id} style={styles.optionItem} onPress={() => onSelect(option.id)}>
-                <View style={styles.optionIcon}>
-                  <MaterialCommunityIcons name={option.icon as any} size={24} color={colors.textPrimary} />
-                </View>
-                <View style={styles.optionContent}>
-                  <Text style={styles.optionTitle}>{option.title}</Text>
-                  <Text style={styles.optionDesc}>{option.description}</Text>
-                </View>
-                <View style={[styles.radioBtn, activeOption === option.id && styles.selectedRadio]}>
-                  {activeOption === option.id && <View style={styles.radioInner} />}
-                </View>
-              </TouchableOpacity>
-            ))}
+            {options.map((option) => {
+              const selected = activeOption === option.id;
+
+              return (
+                <TouchableOpacity
+                  key={option.id}
+                  style={styles.optionItem}
+                  onPress={() => onSelect(option.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={option.title}
+                >
+                  <View style={styles.optionIcon}>
+                    <MaterialCommunityIcons
+                      name={
+                        option.icon as React.ComponentProps<
+                          typeof MaterialCommunityIcons
+                        >['name']
+                      }
+                      size={24}
+                      color={selected ? colors.accent : colors.textPrimary}
+                    />
+                  </View>
+                  <View style={styles.optionContent}>
+                    <Text style={[styles.optionTitle, selected && styles.selectedTitle]}>
+                      {option.title}
+                    </Text>
+                    {option.description ? (
+                      <Text style={styles.optionDesc}>{option.description}</Text>
+                    ) : null}
+                  </View>
+                  <View style={[styles.radioBtn, selected && styles.selectedRadio]}>
+                    {selected && <View style={styles.radioInner} />}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </View>
@@ -85,11 +142,13 @@ const createStyles = (colors: MapPalette) =>
       borderBottomColor: colors.border,
     },
     headerTitle: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     optionList: { padding: 8 },
     optionItem: { flexDirection: 'row', padding: 20, alignItems: 'flex-start' },
     optionIcon: { width: 24, marginRight: 20, alignItems: 'center' },
     optionContent: { flex: 1, marginRight: 20 },
     optionTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '600', marginBottom: 6 },
+    selectedTitle: { color: colors.accent },
     optionDesc: { color: colors.textSecondary, fontSize: 14, fontWeight: '500', lineHeight: 20 },
     radioBtn: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.textSecondary, justifyContent: 'center', alignItems: 'center' },
     selectedRadio: { borderColor: colors.accent },

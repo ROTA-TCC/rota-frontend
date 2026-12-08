@@ -1,21 +1,32 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as KeepAwake from 'expo-keep-awake';
 import { GoogleMap } from '@/components/map/GoogleMap';
 import { MapLayersSheet } from '@/components/map/layers/MapLayersSheet';
 import { RouteBuilderLayer } from '@/components/map/RouteBuilderLayer';
 import FloatingButtons from '../../components/Record/FloatingButtons';
 import BottomPanel from '../../components/Record/BottomPanel';
 import { ExpandedRunView } from '../../components/Record/ExpandedRunView';
-import { ActivityControlsSheet } from '../../components/Record/ActivityControlsSheet';
+import { SmartwatchSheet } from '../../components/Record/SmartwatchSheet';
+import { useSmartwatch } from '@/providers/SmartwatchProvider';
 import { useRunTracker } from '@/hooks/useRunTracker';
 import { useActivityDraft } from '@/providers/ActivityDraftProvider';
 import { usePlannedRoute } from '@/providers/PlannedRouteProvider';
 import { useTheme } from '@/providers/ThemeProvider';
+import { usePersistentSetting } from '@/hooks/usePersistentSetting';
+import { useUnitSystem } from '@/hooks/useUnitSystem';
+import { readPaceDisplaySettings, type PaceDisplaySettings, DEFAULT_PACE_DISPLAY_SETTINGS } from '@/services/paceDisplaySetting';
+import { distanceUnitLabel, formatDistanceValue, formatPace, paceUnitLabel, secondsPerKm } from '@/services/unitFormatting';
+import { readCountdownTimer } from '@/services/countdownTimerSetting';
+import { haptic, playAppSound, speak } from '@/services/feedback';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
 
 export default function ActiveRunScreen() {
+  const t = useT();
   const { type } = useLocalSearchParams<{ type: string }>();
   const router = useRouter();
   const { isDark } = useTheme();
@@ -23,6 +34,9 @@ export default function ActiveRunScreen() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLayersVisible, setIsLayersVisible] = useState(false);
   const [isControlsVisible, setIsControlsVisible] = useState(false);
+  const [isSmartwatchVisible, setIsSmartwatchVisible] = useState(false);
+  const [recenterKey, setRecenterKey] = useState(0);
+  const smartwatch = useSmartwatch();
   const { setDraft } = useActivityDraft();
   const {
     mode,
@@ -39,20 +53,100 @@ export default function ActiveRunScreen() {
     isRecording,
     isPaused,
     durationFormatted,
-    distanceKm,
-    pace,
     calories,
     elevationGain,
     currentLocation,
     route,
     startRecording,
     pauseRecording,
-    finishRecording
+    resumeRecording,
+    finishRecording,
+    durationSeconds,
+    distanceMeters,
+    currentSpeedMps,
   } = useRunTracker();
 
-  useEffect(() => {
-    startRecording();
+  // Configurações aplicadas ao vivo
+  const [keepScreenOn] = usePersistentSetting('run.keepScreenOn', true);
+  const [touchLock] = usePersistentSetting('run.touchLock', false);
+  const [hideHeartRate] = usePersistentSetting('privacy.hideHeartRate', false);
+  const [hideStartEndMap] = usePersistentSetting('privacy.hideStartEndMap', true);
+  const unitSystem = useUnitSystem();
+  const [paceDisplay, setPaceDisplay] = useState<PaceDisplaySettings>(DEFAULT_PACE_DISPLAY_SETTINGS);
+
+  // Bloqueio contra toques
+  const [touchLocked, setTouchLocked] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const countdownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Contagem regressiva antes de iniciar
+  const startWithCountdown = useCallback(async () => {
+    let seconds = 0;
+    try {
+      seconds = await readCountdownTimer();
+    } catch {
+      seconds = 0;
+    }
+
+    if (seconds <= 0) {
+      await startRecording();
+      return;
+    }
+
+    setCountdown(seconds);
+    void haptic('impact');
+    void playAppSound('tick');
+
+    const tick = (remaining: number) => {
+      if (remaining <= 0) {
+        setCountdown(null);
+        void playAppSound('go');
+        void haptic('success');
+        void speak('Vai!', { language: 'pt-BR' });
+        void startRecording();
+        return;
+      }
+      setCountdown(remaining);
+      void haptic('impact');
+      void playAppSound('tick');
+      countdownTimer.current = setTimeout(() => tick(remaining - 1), 1000);
+    };
+
+    countdownTimer.current = setTimeout(() => tick(seconds - 1), 1000);
   }, [startRecording]);
+
+  useEffect(() => {
+    void startWithCountdown();
+    return () => {
+      if (countdownTimer.current) clearTimeout(countdownTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Exibição de ritmo (`pace.display`)
+  useEffect(() => {
+    let active = true;
+    readPaceDisplaySettings().then((value) => { if (active) setPaceDisplay(value); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  // Ativa bloqueio contra toques quando configurado e gravando
+  useEffect(() => {
+    if (touchLock && isRecording) setTouchLocked(true);
+  }, [touchLock, isRecording]);
+
+  // Manter tela acesa
+  useEffect(() => {
+    let active = true;
+    if (isRecording && keepScreenOn) {
+      KeepAwake.activateKeepAwakeAsync('rota-run').catch(() => {});
+    } else {
+      KeepAwake.deactivateKeepAwake('rota-run').catch(() => {});
+    }
+    return () => {
+      if (active) KeepAwake.deactivateKeepAwake('rota-run').catch(() => {});
+    };
+  }, [isRecording, keepScreenOn]);
 
   const plannedForMap =
     mode === 'review'
@@ -60,17 +154,18 @@ export default function ActiveRunScreen() {
       : mode === 'drawing' || mode === 'snapping'
         ? undefined
         : activeRoute?.points;
-  const draftForMap =
-    mode === 'drawing' || mode === 'snapping' ? draftPoints : undefined;
+  const draftForMap = mode === 'drawing' || mode === 'snapping' ? draftPoints : undefined;
+
+  const handlePause = useCallback(() => {
+    if (isPaused) resumeRecording();
+    else pauseRecording();
+  }, [isPaused, pauseRecording, resumeRecording]);
 
   const handleFinish = () => {
     const payload = finishRecording();
 
     if (!payload || payload.trackpoints.length < 2) {
-      Alert.alert(
-        'Corrida muito curta',
-        'Não há pontos suficientes para salvar esta atividade.'
-      );
+      Alert.alert('Corrida muito curta', 'Não há pontos suficientes para salvar esta atividade.');
       return;
     }
 
@@ -92,6 +187,19 @@ export default function ActiveRunScreen() {
     router.back();
   };
 
+  const heartRate = hideHeartRate ? undefined : smartwatch.latestMetrics.heartRateBpm;
+
+  const distanceValue = formatDistanceValue(distanceMeters, unitSystem);
+  const speedKmh = durationSeconds > 0 ? (distanceMeters / 1000) / (durationSeconds / 3600) : 0;
+  const paceSecondsPerKm = secondsPerKm(durationSeconds, distanceMeters);
+  const instantPaceSecondsPerKm = currentSpeedMps > 0.1 ? 1000 / currentSpeedMps : null;
+  const effectivePaceSecondsPerKm =
+    paceDisplay.paceMode === 'instant' ? (instantPaceSecondsPerKm ?? paceSecondsPerKm) : paceSecondsPerKm;
+  const paceValue = paceDisplay.speedMetric === 'speed'
+    ? `${(unitSystem === 'imperial' ? speedKmh * 0.621371 : speedKmh).toFixed(1)} ${unitSystem === 'imperial' ? 'mph' : 'km/h'}`
+    : formatPace(effectivePaceSecondsPerKm, unitSystem);
+  const paceLabelText = paceDisplay.speedMetric === 'speed' ? 'Velocidade' : `Ritmo médio (${paceUnitLabel(unitSystem)})`;
+
   return (
     <View style={styles.container}>
       {isExpanded ? (
@@ -103,14 +211,15 @@ export default function ActiveRunScreen() {
           isPaused={isPaused}
           stats={{
             time: durationFormatted,
-            pace,
-            distance: distanceKm,
+            pace: paceValue,
+            distance: distanceValue,
             calories,
             elevation: elevationGain,
+            heartRate,
           }}
           onCollapse={() => setIsExpanded(false)}
           onPause={pauseRecording}
-          onResume={startRecording}
+          onResume={resumeRecording}
           onFinish={handleFinish}
           onDiscard={handleDiscard}
           onOpenLayers={() => setIsLayersVisible(true)}
@@ -129,29 +238,29 @@ export default function ActiveRunScreen() {
             showMarker={!!currentLocation}
             style={styles.map}
             useGlobalMapSettings
+            recenterKey={recenterKey}
             plannedRoute={plannedForMap}
             plannedRouteVariant="reference"
             showPlannedEndpoints={false}
+            showRouteEndpoints={!hideStartEndMap}
             drawingEnabled={isDrawing}
             onDrawPoint={addDraftPoint}
             freezeCamera={mode === 'snapping'}
             draftRoute={draftForMap}
-            fitToPlannedRoute={
-              mode === 'review' && !!reviewRoute && reviewRoute.points.length > 1
-            }
+            fitToPlannedRoute={mode === 'review' && !!reviewRoute && reviewRoute.points.length > 1}
             fitKey={mode === 'review' ? 'review' : undefined}
             fitTop={120}
             fitBottom={280}
           />
-          {!isBuilderActive ? (
-            <View style={styles.mapOverlay} pointerEvents="none" />
-          ) : null}
+          {!isBuilderActive ? <View style={styles.mapOverlay} pointerEvents="none" /> : null}
 
           {!isBuilderActive ? (
             <FloatingButtons
               onBack={handleBack}
               onOpenLayers={() => setIsLayersVisible(true)}
               onCreateRoute={beginCreate}
+              onOpenControls={() => setIsControlsVisible(true)}
+              onLocate={() => setRecenterKey((key) => key + 1)}
             />
           ) : null}
 
@@ -159,17 +268,32 @@ export default function ActiveRunScreen() {
             <BottomPanel
               isPaused={isPaused}
               stats={{
-                statusText: isPaused ? 'Pausado' : (isRecording ? 'Gravando' : 'Pronto para Iniciar'),
+                statusText: isPaused ? 'Pausado' : isRecording ? 'Gravando' : 'Pronto para Iniciar',
                 time: durationFormatted,
-                pace: pace,
-                paceLabel: 'Ritmo médio (/km)',
-                distance: distanceKm,
+                pace: paceValue,
+                paceLabel: paceLabelText,
+                distance: distanceValue,
+                distanceLabel: `Distância (${distanceUnitLabel(unitSystem)})`,
               }}
-              onPause={pauseRecording}
-              onResume={startRecording}
+              onPause={handlePause}
+              onResume={resumeRecording}
               onFinish={handleFinish}
               onExpand={() => setIsExpanded(true)}
+              isControlsVisible={isControlsVisible}
               onOpenControls={() => setIsControlsVisible(true)}
+              onCloseControls={() => setIsControlsVisible(false)}
+              onCreateRoute={() => {
+                setIsControlsVisible(false);
+                beginCreate();
+              }}
+              onOpenSettings={() => {
+                setIsControlsVisible(false);
+                router.push('/settings');
+              }}
+              onOpenSmartwatch={() => {
+                setIsControlsVisible(false);
+                setIsSmartwatchVisible(true);
+              }}
             />
           ) : null}
         </>
@@ -177,23 +301,35 @@ export default function ActiveRunScreen() {
 
       <RouteBuilderLayer allowStartRun={false} />
 
-      <MapLayersSheet
-        visible={isLayersVisible}
-        onClose={() => setIsLayersVisible(false)}
-      />
+      <MapLayersSheet visible={isLayersVisible} onClose={() => setIsLayersVisible(false)} />
 
-      <ActivityControlsSheet
-        visible={isControlsVisible}
-        onClose={() => setIsControlsVisible(false)}
-        onCreateRoute={() => {
-          setIsControlsVisible(false);
-          beginCreate();
-        }}
-        onOpenSettings={() => {
-          setIsControlsVisible(false);
-          router.push('/settings');
-        }}
-      />
+      <SmartwatchSheet visible={isSmartwatchVisible} onClose={() => setIsSmartwatchVisible(false)} />
+
+      {/* Contagem regressiva */}
+      {countdown != null ? (
+        <View style={styles.countdownOverlay} pointerEvents="none">
+          <Text style={styles.countdownNumber}>{countdown}</Text>
+          <Text style={styles.countdownLabel}><T k="Preparar..." /></Text>
+        </View>
+      ) : null}
+
+      {/* Bloqueio contra toques */}
+      {touchLocked ? (
+        <View style={styles.lockOverlay}>
+          <Pressable
+            style={styles.lockButton}
+            onPress={() => {
+              setTouchLocked(false);
+              void haptic('success');
+              void playAppSound('unlock');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t("Desbloquear toques")}
+          >
+            <Text style={styles.lockButtonText}><T k="🔒 Toque para desbloquear" /></Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -210,4 +346,30 @@ const createStyles = (isDark: boolean) =>
       bottom: 0,
       backgroundColor: isDark ? 'rgba(43, 58, 66, 0.5)' : 'rgba(255, 255, 255, 0.15)',
     },
+    countdownOverlay: {
+      ...StyleSheet.absoluteFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      zIndex: 50,
+    },
+    countdownNumber: { color: '#ffffff', fontSize: 120, fontWeight: '800' },
+    countdownLabel: { color: '#ffffff', fontSize: 18, fontWeight: '600', marginTop: 8, letterSpacing: 1 },
+    lockOverlay: {
+      ...StyleSheet.absoluteFill,
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      paddingBottom: 60,
+      backgroundColor: 'rgba(0,0,0,0.25)',
+      zIndex: 100,
+    },
+    lockButton: {
+      backgroundColor: '#111111',
+      paddingVertical: 16,
+      paddingHorizontal: 28,
+      borderRadius: 32,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.2)',
+    },
+    lockButtonText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
   });

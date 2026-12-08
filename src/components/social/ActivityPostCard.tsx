@@ -26,6 +26,8 @@ import {
   TrophyIcon,
   VerifiedIcon,
 } from './icons';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface ActivityPostCardProps {
   post: ActivityPost;
@@ -35,6 +37,8 @@ interface ActivityPostCardProps {
   onPostPress?: () => void;
   onSharePress?: () => void;
   onDeleted?: (postId: string) => void;
+  /** Chamado após o servidor confirmar salvar/remover dos salvos. */
+  onSavedChange?: (postId: string, saved: boolean) => void;
   showFollowControl?: boolean;
   isFollowing?: boolean;
   followLoading?: boolean;
@@ -53,11 +57,13 @@ export function ActivityPostCard({
   onPostPress,
   onSharePress,
   onDeleted,
+  onSavedChange,
   showFollowControl = false,
   isFollowing = false,
   followLoading = false,
   onFollowPress,
 }: ActivityPostCardProps) {
+  const t = useT();
   const colors = useSocialColors();
   const postRouter = useExpoRouter();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -110,19 +116,13 @@ export function ActivityPostCard({
 
     try {
       const result = await toggleSave(post.id);
-      if (typeof result?.saved === 'boolean') setIsSaved(result.saved);
+      const saved = typeof result?.saved === 'boolean' ? result.saved : next;
+      setIsSaved(saved);
+      onSavedChange?.(post.id, saved);
     } catch {
       setIsSaved(!next);
     }
-  }, [isSaved, post.id]);
-
-  const handleOpenComments = useCallback(() => {
-    if (onCommentPress) {
-      onCommentPress();
-      return;
-    }
-    setCommentsVisible(true);
-  }, [onCommentPress]);
+  }, [isSaved, onSavedChange, post.id]);
 
   const handleShare = useCallback(async () => {
     if (onSharePress) {
@@ -229,7 +229,7 @@ export function ActivityPostCard({
           onPress={() => setOptionsVisible(true)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Mais opções da atividade"
+          accessibilityLabel={t("Mais opções da atividade")}
         >
           <MoreIcon size={20} color={colors.textSecondary} />
         </TouchableOpacity>
@@ -255,9 +255,9 @@ export function ActivityPostCard({
             <>
               {stats.length > 0 && <View style={styles.statDivider} />}
               <View style={[styles.stat, styles.achievements]}>
-                <Text style={styles.statLabel}>Conquistas</Text>
+                <Text style={styles.statLabel}><T k="Conquistas" /></Text>
                 <View style={styles.achievementValue}>
-                  <HexBadge size={24} color={colors.achievement} accessibilityLabel="Conquistas">
+                  <HexBadge size={24} color={colors.achievement} accessibilityLabel={t("Conquistas")}>
                     <TrophyIcon size={12} color={colors.trophy} />
                   </HexBadge>
                   <Text style={styles.statValue}>{post.achievements}</Text>
@@ -349,7 +349,7 @@ export function ActivityPostCard({
             ))}
           </View>
         )}
-        <Text style={styles.kudosText}>{formatKudos(kudosCount)} deram Kudos</Text>
+        <Text style={styles.kudosText}>{formatKudos(kudosCount)} <T k="deram Kudos" /></Text>
       </View>
 
       <View style={styles.footer}>
@@ -400,7 +400,7 @@ export function ActivityPostCard({
             onPress={() => { void handleShare(); }}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Compartilhar atividade"
+            accessibilityLabel={t("Compartilhar atividade")}
           >
             <ShareIcon size={18} color={colors.textSecondary} />
           </TouchableOpacity>

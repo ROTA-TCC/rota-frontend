@@ -4,17 +4,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
+import { useI18n } from '@/providers/I18nProvider';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
 import { getMe, resolveAvatarUrl } from '@/services/api/profileService';
+import notificationService from '@/services/api/notificationService';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { SettingsProfileCard } from '@/components/settings/SettingsProfileCard';
 import { SettingsItem } from '@/components/settings/SettingsItem';
 import { SettingsToggle } from '@/components/settings/SettingsToggle';
 import { LogoutButton } from '@/components/settings/LogoutButton';
+import { LogoutConfirmationModal } from '@/components/settings/LogoutConfirmationModal';
 import {
   BellIcon,
-  ContactsIcon,
+  BookmarkIcon,
   FileTextIcon,
   GlobeIcon,
   HelpCircleIcon,
@@ -28,9 +31,12 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { logout } = useAuth();
   const { isDark, toggleMode } = useTheme();
+  const { t } = useI18n();
   const colors = useSettingsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [notificationsPaused, setNotificationsPaused] = useState(true);
+  const [notificationsPaused, setNotificationsPaused] = useState(false);
+  const [logoutConfirmationVisible, setLogoutConfirmationVisible] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const [profileName, setProfileName] = useState<string>('');
   const [profileUsername, setProfileUsername] = useState<string>('');
@@ -39,6 +45,12 @@ export default function SettingsScreen() {
   useEffect(() => {
     let active = true;
     (async () => {
+      try {
+        const prefs = await notificationService.getPreferences();
+        if (active) setNotificationsPaused(prefs.settings?.pauseAll ?? false);
+      } catch {
+        // ignore
+      }
       try {
         const me = await getMe();
         if (!active || !me) return;
@@ -55,14 +67,28 @@ export default function SettingsScreen() {
   }, []);
 
   const showComingSoon = (title: string) => {
-    Alert.alert(title, 'Esta seção estará disponível em breve.');
+    Alert.alert(title, t('settings.comingSoon'));
   };
 
   const handleLogout = () => {
-    Alert.alert('Sair da conta', 'Tem certeza que deseja sair?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sair agora', style: 'destructive', onPress: () => { void logout(); } },
-    ]);
+    setLogoutConfirmationVisible(true);
+  };
+
+  const handleCancelLogout = () => {
+    if (isLoggingOut) return;
+    setLogoutConfirmationVisible(false);
+  };
+
+  const handleConfirmLogout = async () => {
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+      setLogoutConfirmationVisible(false);
+    }
   };
 
   return (
@@ -88,7 +114,7 @@ export default function SettingsScreen() {
         <SettingsGroup>
           <SettingsItem
             icon={CrownIcon}
-            label="Plano e assinatura"
+            label={t('settings.plan')}
             onPress={() => router.push('/plans')}
           />
         </SettingsGroup>
@@ -96,54 +122,67 @@ export default function SettingsScreen() {
         <SettingsGroup>
           <SettingsItem
             icon={BellIcon}
-            label="Pausar notificações"
+            label={t('settings.notificationsCenter')}
+            onPress={() => router.push('/notifications')}
+          />
+          <SettingsItem
+            icon={BellIcon}
+            label={t('settings.pauseNotifications')}
             trailing={
               <SettingsToggle
                 value={notificationsPaused}
-                onValueChange={setNotificationsPaused}
+                onValueChange={(v) => {
+                  setNotificationsPaused(v);
+                  notificationService.setPauseAll(v).catch(() => {});
+                }}
               />
             }
           />
           <SettingsItem
             icon={SlidersIcon}
-            label="Configurações gerais"
-            onPress={() => showComingSoon('Configurações gerais')}
+            label={t('settings.notificationPreferences')}
+            onPress={() => router.push('/notifications-settings')}
+          />
+          <SettingsItem
+            icon={SlidersIcon}
+            label={t('settings.generalSettings')}
+            onPress={() => router.push('/general-settings')}
           />
         </SettingsGroup>
 
         <SettingsGroup>
           <SettingsItem
             icon={MoonIcon}
-            label="Modo escuro"
+            label={t('settings.darkMode')}
             trailing={<SettingsToggle value={isDark} onValueChange={toggleMode} />}
           />
           <SettingsItem
             icon={GlobeIcon}
-            label="Idioma"
-            onPress={() => showComingSoon('Idioma')}
+            label={t('settings.language')}
+            onPress={() => router.push('/idioma')}
           />
           <SettingsItem
-            icon={ContactsIcon}
-            label="Meus contatos"
-            onPress={() => showComingSoon('Meus contatos')}
+            icon={BookmarkIcon}
+            label={t('settings.saved')}
+            onPress={() => router.push('/salvos')}
           />
         </SettingsGroup>
 
         <SettingsGroup>
           <SettingsItem
             icon={HelpCircleIcon}
-            label="Perguntas frequentes"
-            onPress={() => showComingSoon('Perguntas frequentes')}
+            label={t('settings.faq')}
+            onPress={() => router.push('/perguntas-frequentes')}
           />
           <SettingsItem
             icon={FileTextIcon}
-            label="Termos de serviço"
-            onPress={() => showComingSoon('Termos de serviço')}
+            label={t('settings.terms')}
+            onPress={() => showComingSoon(t('settings.terms'))}
           />
           <SettingsItem
             icon={ShieldIcon}
-            label="Política do usuário"
-            onPress={() => showComingSoon('Política do usuário')}
+            label={t('settings.privacy')}
+            onPress={() => showComingSoon(t('settings.privacy'))}
           />
         </SettingsGroup>
       </ScrollView>
@@ -151,6 +190,13 @@ export default function SettingsScreen() {
       <View style={styles.footer}>
         <LogoutButton onPress={handleLogout} />
       </View>
+
+      <LogoutConfirmationModal
+        visible={logoutConfirmationVisible}
+        isLoggingOut={isLoggingOut}
+        onCancel={handleCancelLogout}
+        onConfirm={handleConfirmLogout}
+      />
     </SafeAreaView>
   );
 }

@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GoogleMap } from '@/components/map/GoogleMap';
 import { useActiveRunColors, type ActiveRunPalette } from '@/constants/activeRunTheme';
+import { useT } from '@/providers/I18nProvider';
 
 export interface ExpandedRunStats {
   time: string;
@@ -66,6 +67,7 @@ export function ExpandedRunView({
   onCreateRoute,
   onOpenControls,
 }: ExpandedRunViewProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const colors = useActiveRunColors();
@@ -159,7 +161,7 @@ export function ExpandedRunView({
             onPress={onCollapse}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Voltar para a corrida"
+            accessibilityLabel={t("Voltar para a corrida")}
           >
             <Ionicons name="arrow-back" size={20} color={colors.mapControlIcon} />
           </TouchableOpacity>
@@ -172,7 +174,7 @@ export function ExpandedRunView({
                 onPress={onCreateRoute}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Criar rota"
+                accessibilityLabel={t("Criar rota")}
               >
                 <Ionicons
                   name="pencil-outline"
@@ -189,7 +191,7 @@ export function ExpandedRunView({
                 onPress={onOpenLayers}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Abrir configurações do mapa"
+                accessibilityLabel={t("Abrir configurações do mapa")}
               >
                 <Ionicons
                   name="layers-outline"
@@ -205,7 +207,7 @@ export function ExpandedRunView({
               onPress={onOpenControls ?? handleOptions}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Opções e controles da corrida"
+              accessibilityLabel={t("Opções e controles da corrida")}
             >
               <Ionicons
                 name="ellipsis-vertical"
@@ -251,7 +253,7 @@ export function ExpandedRunView({
             activeOpacity={0.75}
             onPress={handleHistory}
             accessibilityRole="button"
-            accessibilityLabel="Histórico da corrida"
+            accessibilityLabel={t("Histórico da corrida")}
           >
             <Ionicons name="time-outline" size={22} color={colors.textPrimary} />
           </TouchableOpacity>
@@ -275,7 +277,7 @@ export function ExpandedRunView({
             activeOpacity={0.75}
             onPress={handleFinish}
             accessibilityRole="button"
-            accessibilityLabel="Concluir corrida"
+            accessibilityLabel={t("Concluir corrida")}
           >
             <Ionicons name="stop" size={20} color={colors.textPrimary} />
           </TouchableOpacity>

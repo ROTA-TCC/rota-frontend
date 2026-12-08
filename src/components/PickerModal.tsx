@@ -14,6 +14,7 @@ import Animated, {
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
+import { T } from '@/i18n/T';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.42;
@@ -196,11 +197,11 @@ export const PickerModal: React.FC<PickerModalProps> = ({
             <View style={styles.dragHandle} />
             <View style={styles.sheetHeader}>
               <TouchableOpacity onPress={handleClose} hitSlop={12}>
-                <ThemedText style={styles.cancelText}>Cancelar</ThemedText>
+                <ThemedText style={styles.cancelText}><T k="Cancelar" /></ThemedText>
               </TouchableOpacity>
               <ThemedText style={styles.title}>{title}</ThemedText>
               <TouchableOpacity onPress={handleSave} hitSlop={12}>
-                <ThemedText style={[styles.saveText, { color: accentColor }]}>Salvar</ThemedText>
+                <ThemedText style={[styles.saveText, { color: accentColor }]}><T k="Salvar" /></ThemedText>
               </TouchableOpacity>
             </View>
           </View>

@@ -5,11 +5,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AuthScreen, AuthFooterLink } from '@/components/auth/AuthScreen';
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 59;
 
 export default function VerifyCodeScreen() {
+  const t = useT();
   const router = useRouter();
   const theme = useAuthTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -93,10 +96,10 @@ export default function VerifyCodeScreen() {
 
   return (
     <AuthScreen
-      title="Verificar código"
+      title={t("Verificar código")}
       subtitle={
         <>
-          Digite o código de {OTP_LENGTH} dígitos enviado para{' '}
+          <T k="Digite o código de" /> {OTP_LENGTH} <T k="dígitos enviado para" />{' '}
           <Text style={styles.email}>{emailLabel}</Text>
         </>
       }
@@ -135,7 +138,7 @@ export default function VerifyCodeScreen() {
         {!!error && <Text style={styles.error}>{error}</Text>}
 
         <Text style={styles.resendText}>
-          Não recebeu o código?{' '}
+          <T k="Não recebeu o código?" />{' '}
           <Text
             style={[styles.resendLink, seconds > 0 && styles.resendLinkDisabled]}
             onPress={handleResend}
@@ -146,7 +149,7 @@ export default function VerifyCodeScreen() {
           </Text>
         </Text>
 
-        <AuthSubmitButton label="Verificar" onPress={handleVerify} />
+        <AuthSubmitButton label={t("Verificar")} onPress={handleVerify} />
       </View>
     </AuthScreen>
   );

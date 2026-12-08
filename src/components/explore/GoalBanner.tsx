@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useExploreColors, type ExplorePalette } from '@/constants/exploreTheme';
+import { T } from '@/i18n/T';
 
 interface GoalBannerProps {
   goal: string;
@@ -13,7 +14,7 @@ export function GoalBanner({ goal }: GoalBannerProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.text}>
-        Boa! Mantenha o ritmo para alcançar os primeiros{' '}
+        <T k="Boa! Mantenha o ritmo para alcançar os primeiros" />{' '}
         <Text style={styles.highlight}>{goal} ⚡</Text>
       </Text>
     </View>

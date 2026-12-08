@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
+import { T } from '@/i18n/T';
 
 interface GoalProgressWidgetProps {
   progress: number;
@@ -19,8 +20,8 @@ export function GoalProgressWidget({ progress, remaining }: GoalProgressWidgetPr
       accessibilityLabel={`Progresso da meta: ${progress}%. ${remaining} treinos restantes.`}
     >
       <View style={styles.textGroup}>
-        <Text style={styles.title}>Progresso da Meta</Text>
-        <Text style={styles.subtitle}>{remaining} treinos restantes</Text>
+        <Text style={styles.title}><T k="Progresso da Meta" /></Text>
+        <Text style={styles.subtitle}>{remaining} <T k="treinos restantes" /></Text>
       </View>
 
       <View style={styles.chart}>

@@ -38,12 +38,15 @@ export interface ActivityComment {
   updatedAt: string;
   author: ActivityCommentAuthor;
   likes?: number;
+  isPostAuthor?: boolean;
   replyCount?: number;
   viewer: {
     isAuthor: boolean;
     liked?: boolean;
   };
 }
+
+export type ActivitySport = 'RUN' | 'BIKE';
 
 export interface ActivityPost {
   id: string;
@@ -61,4 +64,12 @@ export interface ActivityPost {
   isOwn?: boolean;
   likedByViewer?: boolean;
   savedByViewer?: boolean;
+  /** Data de criação usada para filtrar estatísticas por período. */
+  createdAt?: string;
+  /** Esporte vinculado à atividade da publicação, quando existir. */
+  sportType?: ActivitySport;
+  /** Distância da atividade em km, quando existir. */
+  distanceKm?: number;
+  /** Duração da atividade em segundos, quando existir. */
+  durationSeconds?: number;
 }

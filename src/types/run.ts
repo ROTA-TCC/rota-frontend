@@ -1,5 +1,13 @@
 import { CreateRunDto, TrackpointDto } from '@ROTA-TCC/types';
 
-export type RunPayload = CreateRunDto;
-export type Trackpoint = TrackpointDto;
+export type Trackpoint = TrackpointDto & {
+  heartRateBpm?: number;
+  cadenceRpm?: number;
+  sensorSource?: string;
+};
 
+export type RunPayload = CreateRunDto & {
+  elevationGain?: number;
+  averageHeartRate?: number;
+  averageCadence?: number;
+};

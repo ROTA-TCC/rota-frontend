@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
+import { useT } from '@/providers/I18nProvider';
 
 interface AuthScreenProps {
   title: string;
@@ -21,6 +22,7 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ title, subtitle, onBack, children, footer }: AuthScreenProps) {
+  const t = useT();
   const theme = useAuthTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
@@ -42,7 +44,7 @@ export function AuthScreen({ title, subtitle, onBack, children, footer }: AuthSc
               hitSlop={8}
               style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
               accessibilityRole="button"
-              accessibilityLabel="Voltar"
+              accessibilityLabel={t("Voltar")}
             >
               <Ionicons name="arrow-back" size={20} color={theme.text} />
             </Pressable>

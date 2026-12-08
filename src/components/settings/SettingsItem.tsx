@@ -6,6 +6,7 @@ import { ChevronRightIcon, type IconProps } from './icons';
 interface SettingsItemProps {
   icon: ComponentType<IconProps>;
   label: string;
+  value?: string;
   onPress?: () => void;
   trailing?: ReactNode;
   showChevron?: boolean;
@@ -14,6 +15,7 @@ interface SettingsItemProps {
 export function SettingsItem({
   icon: Icon,
   label,
+  value,
   onPress,
   trailing,
   showChevron = true,
@@ -28,7 +30,16 @@ export function SettingsItem({
         <Text style={styles.label}>{label}</Text>
       </View>
 
-      {trailing ?? (showChevron && <ChevronRightIcon size={18} color={colors.chevron} />)}
+      {trailing ?? (
+        <View style={styles.right}>
+          {value ? (
+            <Text style={styles.value} numberOfLines={1}>
+              {value}
+            </Text>
+          ) : null}
+          {showChevron && <ChevronRightIcon size={18} color={colors.chevron} />}
+        </View>
+      )}
     </>
   );
 
@@ -63,5 +74,17 @@ const createStyles = (colors: SettingsPalette) =>
       color: colors.textPrimary,
       fontSize: 14,
       fontWeight: '500',
+    },
+    right: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      flexShrink: 1,
+      marginLeft: 12,
+    },
+    value: {
+      color: colors.textSecondary,
+      fontSize: 14,
+      flexShrink: 1,
     },
   });

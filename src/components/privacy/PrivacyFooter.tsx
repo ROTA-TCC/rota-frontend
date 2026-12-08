@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
+import { T } from '@/i18n/T';
 
 const ORANGE = '#FF8C00';
 
@@ -16,7 +17,7 @@ export function PrivacyFooter({ onComplete, onSkip }: PrivacyFooterProps) {
         onPress={onComplete}
         activeOpacity={0.85}
       >
-        <Text style={styles.btnNextText}>Concluir</Text>
+        <Text style={styles.btnNextText}><T k="Concluir" /></Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -24,7 +25,7 @@ export function PrivacyFooter({ onComplete, onSkip }: PrivacyFooterProps) {
         onPress={onSkip}
         activeOpacity={0.7}
       >
-        <Text style={styles.btnSkipText}>Pular</Text>
+        <Text style={styles.btnSkipText}><T k="Pular" /></Text>
       </TouchableOpacity>
     </View>
   );

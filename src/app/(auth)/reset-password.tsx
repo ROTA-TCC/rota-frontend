@@ -15,8 +15,10 @@ import {
   validateResetPasswordForm,
   type AuthFormErrors,
 } from '@/utils/validation';
+import { useT } from '@/providers/I18nProvider';
 
 export default function ResetPasswordScreen() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string }>();
   const theme = useAuthTheme();
@@ -88,8 +90,8 @@ export default function ResetPasswordScreen() {
 
   return (
     <AuthScreen
-      title="Criar nova senha"
-      subtitle="Sua nova senha deve ser diferente das senhas utilizadas anteriormente."
+      title={t("Criar nova senha")}
+      subtitle={t("Sua nova senha deve ser diferente das senhas utilizadas anteriormente.")}
       onBack={handleBack}
       footer={
         <AuthFooterLink
@@ -101,7 +103,7 @@ export default function ResetPasswordScreen() {
     >
       <View style={styles.form}>
         <AuthInput
-          label="Nova senha"
+          label={t("Nova senha")}
           placeholder="••••••••••••"
           value={password}
           onChangeText={(text) => {
@@ -145,7 +147,7 @@ export default function ResetPasswordScreen() {
         </View>
 
         <AuthInput
-          label="Confirmar nova senha"
+          label={t("Confirmar nova senha")}
           placeholder="••••••••••••"
           value={confirmPassword}
           onChangeText={(text) => {
@@ -162,7 +164,7 @@ export default function ResetPasswordScreen() {
           onSubmitEditing={handleResetPassword}
         />
 
-        <AuthSubmitButton label="Redefinir senha" onPress={handleResetPassword} loading={loading} />
+        <AuthSubmitButton label={t("Redefinir senha")} onPress={handleResetPassword} loading={loading} />
       </View>
     </AuthScreen>
   );

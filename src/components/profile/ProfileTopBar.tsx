@@ -1,29 +1,38 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useProfileColors, type ProfilePalette } from '@/constants/profileTheme';
-import { FlameIcon, SettingsIcon } from './icons';
+import { SettingsIcon } from './icons';
+import { StreakFlameIcon } from './StreakFlameIcon';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface ProfileTopBarProps {
-  experience: number;
+  /** Dias consecutivos com atividade (ofensiva atual). */
+  streakDays: number;
+  /** Se já houve atividade hoje. */
+  todayActive?: boolean;
   onSettingsPress?: () => void;
 }
 
-export function ProfileTopBar({ experience, onSettingsPress }: ProfileTopBarProps) {
+export function ProfileTopBar({ streakDays, todayActive = false, onSettingsPress }: ProfileTopBarProps) {
+  const t = useT();
   const colors = useProfileColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const active = streakDays > 0;
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Meu perfil</Text>
+      <Text style={styles.title}><T k="Meu perfil" /></Text>
 
       <View style={styles.actions}>
         <View
           style={styles.experienceBadge}
           accessible
-          accessibilityLabel={`${experience} pontos de experiência`}
+          accessibilityLabel={`${streakDays} ${streakDays === 1 ? 'dia consecutivo' : 'dias consecutivos'}`}
         >
-          <FlameIcon size={16} color={colors.flame} />
-          <Text style={styles.experienceText}>{experience}</Text>
+          <StreakFlameIcon active={active} todayActive={todayActive} size={16} />
+          <Text style={styles.experienceText}>{streakDays}</Text>
         </View>
 
         <TouchableOpacity
@@ -31,7 +40,7 @@ export function ProfileTopBar({ experience, onSettingsPress }: ProfileTopBarProp
           activeOpacity={0.7}
           onPress={onSettingsPress}
           accessibilityRole="button"
-          accessibilityLabel="Configurações"
+          accessibilityLabel={t("Configurações")}
           testID="profile-settings"
         >
           <SettingsIcon size={18} color={colors.textPrimary} />

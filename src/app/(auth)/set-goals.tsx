@@ -12,6 +12,7 @@ import Svg, { Circle } from 'react-native-svg';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { GoalArcPicker, GoalLevel } from '@/components/GoalArcPicker';
 import { useProfileSetup } from '@/providers/ProfileSetupProvider';
+import { T } from '@/i18n/T';
 
 const ORANGE = '#FF8C00';
 
@@ -92,7 +93,7 @@ function GoalLevelStep() {
           onPress={handleNext}
           activeOpacity={0.85}
         >
-          <Text style={styles.btnNextText}>Próximo</Text>
+          <Text style={styles.btnNextText}><T k="Próximo" /></Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -100,7 +101,7 @@ function GoalLevelStep() {
           onPress={handleSkip}
           activeOpacity={0.7}
         >
-          <Text style={styles.btnSkipText}>Pular</Text>
+          <Text style={styles.btnSkipText}><T k="Pular" /></Text>
         </TouchableOpacity>
       </View>
     </>
@@ -136,10 +137,10 @@ export default function SetGoalsScreen() {
             <View style={styles.step} />
           </View>
 
-          <Text style={styles.subtitle}>Metas</Text>
-          <Text style={styles.title}>Defina metas</Text>
+          <Text style={styles.subtitle}><T k="Metas" /></Text>
+          <Text style={styles.title}><T k="Defina metas" /></Text>
           <Text style={styles.description}>
-            Defina sua meta semanal. Nós ajudaremos você a acompanhar seu progresso e a manter a motivação, escolha o nível de dificuldade.
+            <T k="Defina sua meta semanal. Nós ajudaremos você a acompanhar seu progresso e a manter a motivação, escolha o nível de dificuldade." />
           </Text>
         </View>
 

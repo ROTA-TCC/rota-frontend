@@ -78,8 +78,12 @@ describe('validateLoginForm', () => {
     expect(errors.password).toBeDefined();
   });
 
-  it('validates login email format', () => {
-    const errors = validateLoginForm({ email: 'invalid', password: 'senha1234' });
+  it('accepts nome de usuário instead of email', () => {
+    expect(validateLoginForm({ email: 'maria', password: 'senha1234' })).toEqual({});
+  });
+
+  it('validates login email format when an email is provided', () => {
+    const errors = validateLoginForm({ email: 'invalid@', password: 'senha1234' });
 
     expect(errors.email).toBeDefined();
   });

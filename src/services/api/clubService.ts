@@ -17,6 +17,33 @@ export const createClub = async (data: any) => {
   return unwrap(response.data);
 };
 
+/**
+ * Cria/atualiza o desafio coletivo do clube. Ação separada da criação do
+ * clube; somente o fundador (owner) pode definir. POST /clubs/:id/challenge
+ */
+export const createClubChallenge = async (
+  clubId: string,
+  data: {
+    title?: string;
+    description?: string;
+    targetKm: number;
+    startsAt?: string;
+    endsAt?: string;
+  },
+) => {
+  const response = await api.post(`/clubs/${clubId}/challenge`, data);
+  return unwrap(response.data);
+};
+
+/** Adiciona um novo desafio coletivo (máx. 5, somente fundador). POST /clubs/:id/challenges */
+export const addClubChallenge = async (
+  clubId: string,
+  data: { title?: string; description?: string; targetKm: number; startsAt?: string; endsAt?: string },
+) => {
+  const response = await api.post(`/clubs/${clubId}/challenges`, data);
+  return unwrap(response.data);
+};
+
 export const joinClub = async (clubId: string) => {
   const response = await api.post(`/clubs/${clubId}/join`);
   return unwrap(response.data);
@@ -27,12 +54,47 @@ export const leaveClub = async (clubId: string) => {
   return unwrap(response.data);
 };
 
+/** Gera link/convite de compartilhamento. POST /clubs/:id/invite */
+export const inviteClub = async (clubId: string) => {
+  const response = await api.post(`/clubs/${clubId}/invite`);
+  return unwrap(response.data);
+};
+
+/**
+ * Envia capa ou logo do clube (multipart/form-data, campo "file"). Somente fundador.
+ * POST /clubs/:id/logo  |  POST /clubs/:id/cover
+ */
+export const uploadClubImage = async (
+  clubId: string,
+  kind: 'logo' | 'cover',
+  fileUri: string,
+  options?: { mimeType?: string; fileName?: string },
+): Promise<{ logoUrl?: string; coverUrl?: string }> => {
+  const formData = new FormData();
+  const type = options?.mimeType ?? 'image/jpeg';
+  const ext = (options?.fileName?.split('.').pop() ?? fileUri.split('.').pop() ?? 'jpg').toLowerCase();
+  const name = options?.fileName ?? `${kind}.${ext || 'jpg'}`;
+  formData.append('file', { uri: fileUri, name, type } as any);
+  const response = await api.post(`/clubs/${clubId}/${kind}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return unwrap(response.data);
+};
+
 export const listClubEvents = async (clubId: string, params?: { status?: string; limit?: number; offset?: number }) => {
   const response = await api.get(`/clubs/${clubId}/events`, { params });
   return unwrap(response.data);
 };
 
-export const createClubEvent = async (clubId: string, data: any) => {
+export interface CreateClubEventInput {
+  title: string;
+  description?: string;
+  startsAt: string;
+  location?: string;
+  distanceLabel?: string;
+}
+
+export const createClubEvent = async (clubId: string, data: CreateClubEventInput) => {
   const response = await api.post(`/clubs/${clubId}/events`, data);
   return unwrap(response.data);
 };

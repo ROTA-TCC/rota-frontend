@@ -19,6 +19,8 @@ import {
 } from '@/constants/activityFormTheme';
 import { MAX_ACTIVITY_MEDIA } from '@/constants/activityOptions';
 import type { ActivityMedia } from '@/types/activity';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface MediaPickerProps {
   media: ActivityMedia[];
@@ -26,6 +28,7 @@ interface MediaPickerProps {
 }
 
 export function MediaPicker({ media, onChange }: MediaPickerProps) {
+  const t = useT();
   const colors = useActivityFormColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [isPicking, setIsPicking] = useState(false);
@@ -116,7 +119,7 @@ export function MediaPicker({ media, onChange }: MediaPickerProps) {
                   hitSlop={6}
                   style={styles.removeButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Remover mídia"
+                  accessibilityLabel={t("Remover mídia")}
                 >
                   <Ionicons name="close" size={13} color="#FFFFFF" />
                 </Pressable>
@@ -135,14 +138,14 @@ export function MediaPicker({ media, onChange }: MediaPickerProps) {
           isAtLimit && styles.addButtonDisabled,
         ]}
         accessibilityRole="button"
-        accessibilityLabel="Adicionar fotos ou vídeos"
+        accessibilityLabel={t("Adicionar fotos ou vídeos")}
       >
         <View style={styles.addIcon}>
           <Ionicons name="images-outline" size={18} color={colors.accent} />
         </View>
 
         <View style={styles.addText}>
-          <Text style={styles.addTitle}>Adicionar fotos ou vídeos</Text>
+          <Text style={styles.addTitle}><T k="Adicionar fotos ou vídeos" /></Text>
           <Text style={styles.addSubtitle}>
             {isAtLimit
               ? `Limite de ${MAX_ACTIVITY_MEDIA} mídias atingido`

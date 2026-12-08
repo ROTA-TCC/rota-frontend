@@ -17,9 +17,12 @@ import { SocialAuthSection } from '@/components/auth/SocialAuthSection';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
 import { useAuth, type SocialAuthResult } from '@/providers/AuthProvider';
 import { ApiError } from '@/services/api/interceptors';
-import { hasErrors, validateLoginForm, type AuthFormErrors } from '@/utils/validation';
+import { hasErrors, isValidEmail, validateLoginForm, type AuthFormErrors } from '@/utils/validation';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 export default function LoginScreen() {
+  const t = useT();
   const router = useRouter();
   const { login } = useAuth();
   const theme = useAuthTheme();
@@ -84,13 +87,13 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      const normalizedEmail = email.trim().toLowerCase();
-      const outcome = await login({ email: normalizedEmail, password, rememberMe });
+      const normalizedIdentifier = email.trim();
+      const outcome = await login({ email: normalizedIdentifier, password, rememberMe });
 
       if (outcome === 'two-factor') {
         router.push({
           pathname: '/(auth)/two-factor',
-          params: { email: normalizedEmail },
+          params: { email: isValidEmail(normalizedIdentifier) ? normalizedIdentifier : '' },
         });
         return;
       }
@@ -105,8 +108,8 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen
-      title="Bem-vindo de volta"
-      subtitle="Mantenha-se conectado fazendo login com seu e-mail e senha para acessar sua conta."
+      title={t("Bem-vindo de volta")}
+      subtitle={t("Mantenha-se conectado fazendo login com seu e-mail ou nome de usuário e senha para acessar sua conta.")}
       onBack={handleBack}
       footer={
         <AuthFooterLink
@@ -123,19 +126,16 @@ export default function LoginScreen() {
       />
 
       <AuthInput
-        label="Endereço de e-mail"
-        placeholder="voce@email.com"
+        label={t("E-mail ou nome de usuário")}
+        placeholder={t("e-mail ou nome de usuário")}
         value={email}
         onChangeText={(text) => {
           setEmail(text);
           clearFieldError('email');
         }}
         error={errors.email}
-        keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
-        autoComplete="email"
-        textContentType="emailAddress"
         returnKeyType="next"
         onSubmitEditing={() => passwordRef.current?.focus()}
         submitBehavior="submit"
@@ -143,8 +143,8 @@ export default function LoginScreen() {
 
       <AuthInput
         ref={passwordRef}
-        label="Senha"
-        placeholder="Sua senha"
+        label={t("Senha")}
+        placeholder={t("Sua senha")}
         value={password}
         onChangeText={(text) => {
           setPassword(text);
@@ -164,14 +164,14 @@ export default function LoginScreen() {
         <AuthCheckbox
           value={rememberMe}
           onValueChange={setRememberMe}
-          label="Lembrar de mim"
+          label={t("Lembrar de mim")}
         />
         <Pressable
           onPress={() => router.push('/(auth)/forgot-password')}
           hitSlop={8}
           accessibilityRole="link"
         >
-          <Text style={styles.forgotLink}>Esqueceu a senha?</Text>
+          <Text style={styles.forgotLink}><T k="Esqueceu a senha?" /></Text>
         </Pressable>
       </View>
 
@@ -192,13 +192,13 @@ export default function LoginScreen() {
         disabled={loading}
         testID="login-submit"
         accessibilityRole="button"
-        accessibilityLabel="Entrar"
+        accessibilityLabel={t("Entrar")}
         accessibilityState={{ disabled: loading, busy: loading }}
       >
         {loading ? (
           <ActivityIndicator color={theme.submitText} />
         ) : (
-          <Text style={styles.submitText}>Entrar</Text>
+          <Text style={styles.submitText}><T k="Entrar" /></Text>
         )}
       </Pressable>
     </AuthScreen>

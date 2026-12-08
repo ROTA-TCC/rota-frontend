@@ -18,8 +18,11 @@ import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
 import { useAuth, type SocialAuthResult } from '@/providers/AuthProvider';
 import { ApiError } from '@/services/api/interceptors';
 import { hasErrors, validateRegisterForm, type AuthFormErrors } from '@/utils/validation';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 export default function CadastroScreen() {
+  const t = useT();
   const router = useRouter();
   const { register } = useAuth();
   const theme = useAuthTheme();
@@ -113,8 +116,8 @@ export default function CadastroScreen() {
 
   return (
     <AuthScreen
-      title="Crie sua conta"
-      subtitle="Informe seu nome completo, e-mail e senha para criar sua conta e começar."
+      title={t("Crie sua conta")}
+      subtitle={t("Informe seu nome completo, e-mail e senha para criar sua conta e começar.")}
       onBack={handleBack}
       footer={
         <AuthFooterLink
@@ -130,8 +133,8 @@ export default function CadastroScreen() {
       />
 
       <AuthInput
-        label="Nome completo"
-        placeholder="Seu nome completo"
+        label={t("Nome completo")}
+        placeholder={t("Seu nome completo")}
         value={alias}
         onChangeText={(text) => {
           setAlias(text);
@@ -148,8 +151,8 @@ export default function CadastroScreen() {
 
       <AuthInput
         ref={emailRef}
-        label="Endereço de e-mail"
-        placeholder="voce@email.com"
+        label={t("Endereço de e-mail")}
+        placeholder={t("voce@email.com")}
         value={email}
         onChangeText={(text) => {
           setEmail(text);
@@ -168,8 +171,8 @@ export default function CadastroScreen() {
 
       <AuthInput
         ref={passwordRef}
-        label="Senha"
-        placeholder="Mínimo de 8 caracteres"
+        label={t("Senha")}
+        placeholder={t("Mínimo de 8 caracteres")}
         value={password}
         onChangeText={(text) => {
           setPassword(text);
@@ -192,10 +195,10 @@ export default function CadastroScreen() {
             setAcceptedTerms(value);
             clearFieldError('acceptedTerms');
           }}
-          accessibilityLabel="Aceitar termos e política de privacidade"
+          accessibilityLabel={t("Aceitar termos e política de privacidade")}
         />
         <Text style={styles.termsText}>
-          Concordo com os <Text style={styles.termsStrong}>Termos e Política de Privacidade</Text>
+          <T k="Concordo com os" /> <Text style={styles.termsStrong}><T k="Termos e Política de Privacidade" /></Text>
         </Text>
       </View>
       {!!errors.acceptedTerms && <Text style={styles.termsError}>{errors.acceptedTerms}</Text>}
@@ -216,13 +219,13 @@ export default function CadastroScreen() {
         onPress={handleRegister}
         disabled={loading}
         accessibilityRole="button"
-        accessibilityLabel="Cadastre-se"
+        accessibilityLabel={t("Cadastre-se")}
         accessibilityState={{ disabled: loading, busy: loading }}
       >
         {loading ? (
           <ActivityIndicator color={theme.submitText} />
         ) : (
-          <Text style={styles.submitText}>Cadastre-se</Text>
+          <Text style={styles.submitText}><T k="Cadastre-se" /></Text>
         )}
       </Pressable>
     </AuthScreen>

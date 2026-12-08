@@ -8,6 +8,7 @@ import {
   Easing,
   createAnimatedComponent,
 } from 'react-native-reanimated';
+import { useT } from '@/providers/I18nProvider';
 
 const AnimatedPath = createAnimatedComponent(Path);
 
@@ -281,6 +282,7 @@ export const GoalArcPicker = React.memo(function GoalArcPicker({
   onSelectLevel,
   accentColor = DEFAULT_ACCENT,
 }: GoalArcPickerProps) {
+  const t = useT();
   const progress = useSharedValue(PROGRESS_MAP[selectedLevel]);
 
   useEffect(() => {
@@ -320,7 +322,7 @@ export const GoalArcPicker = React.memo(function GoalArcPicker({
         <DotGroup dots={RIGHT_DOTS} active={isRightActive} activeColors={RIGHT_ACTIVE_COLORS} />
 
         <LevelOption
-          label="Novato"
+          label={t("Novato")}
           x={82.2}
           y={227.8}
           radius={22}
@@ -333,7 +335,7 @@ export const GoalArcPicker = React.memo(function GoalArcPicker({
         />
 
         <LevelOption
-          label="Intermediário"
+          label={t("Intermediário")}
           x={160}
           y={40}
           radius={24}
@@ -346,7 +348,7 @@ export const GoalArcPicker = React.memo(function GoalArcPicker({
         />
 
         <LevelOption
-          label="Avançado"
+          label={t("Avançado")}
           x={237.8}
           y={227.8}
           radius={22}

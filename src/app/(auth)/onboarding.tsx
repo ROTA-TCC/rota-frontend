@@ -4,6 +4,7 @@ import GoogleIcon from '@/components/social-icons/GoogleIcon';
 import FacebookIcon from '@/components/social-icons/FacebookIcon';
 import AppleIcon from '@/components/social-icons/AppleIcon';
 import TwitterIcon from '@/components/social-icons/TwitterIcon';
+import { T } from '@/i18n/T';
 
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -14,21 +15,21 @@ export default function OnboardingScreen() {
         <Image
           source={require('../../../assets/onboarding/fundo-onboarding.jpg')}
           style={StyleSheet.absoluteFill}
-          resizeMode="cover"
+          resizeMode="contain"
         />
       </View>
       <View style={styles.whiteCard}>
-        <Text style={styles.title}>está a apenas alguns passos do Rota</Text>
+        <Text style={styles.title}><T k="está a apenas alguns passos do Rota" /></Text>
         
         <TouchableOpacity
           style={styles.btnLogin}
           onPress={() => router.push('/(auth)/login')}
           testID="onboarding-login"
         >
-          <Text style={styles.btnText}>Log In</Text>
+          <Text style={styles.btnText}><T k="Log In" /></Text>
         </TouchableOpacity>
 
-        <Text style={styles.dividerText}>Ou continue com</Text>
+        <Text style={styles.dividerText}><T k="Ou continue com" /></Text>
 
         <View style={styles.socialContainer}>
           <TouchableOpacity style={styles.socialBox}>
@@ -44,6 +45,17 @@ export default function OnboardingScreen() {
             <TwitterIcon color="#fff" />
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          style={styles.signupLink}
+          onPress={() => router.push('/(auth)/cadastro')}
+          testID="onboarding-cadastro"
+          accessibilityRole="link"
+        >
+          <Text style={styles.signupText}>
+            <T k="Não tem uma conta?" /> <Text style={styles.signupTextBold}><T k="Cadastre-se" /></Text>
+          </Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -95,6 +107,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 8,
+  },
+  signupLink: {
+    marginTop: 20,
+    alignSelf: 'center',
+  },
+  signupText: {
+    color: '#fff',
+    fontSize: 14,
+  },
+  signupTextBold: {
+    fontWeight: '700',
   },
   socialContainer: {
     flexDirection: 'row',

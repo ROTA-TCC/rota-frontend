@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { T } from '@/i18n/T';
 
 const ORANGE = '#FF8C00';
 
@@ -20,7 +21,7 @@ export function MapControls({
   return (
     <>
       <View style={styles.infoPill} pointerEvents="none">
-        <Text style={styles.infoPillText}>Área Oculta ({distanceText})</Text>
+        <Text style={styles.infoPillText}><T k="Área Oculta (" />{distanceText})</Text>
         <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
           <Circle cx="12" cy="12" r="10" stroke={ORANGE} strokeWidth="2" />
           <Path

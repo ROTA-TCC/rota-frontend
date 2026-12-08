@@ -12,6 +12,8 @@ import {
   useActivityFormColors,
   type ActivityFormPalette,
 } from '@/constants/activityFormTheme';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface EquipmentFieldProps {
   value: string[];
@@ -33,6 +35,7 @@ const getEquipmentIcon = (label: string): React.ComponentProps<typeof Ionicons>[
 };
 
 export function EquipmentField({ value, onChange }: EquipmentFieldProps) {
+  const t = useT();
   const colors = useActivityFormColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [isAdding, setIsAdding] = useState(false);
@@ -95,20 +98,20 @@ export function EquipmentField({ value, onChange }: EquipmentFieldProps) {
             value={input}
             onChangeText={setInput}
             onSubmitEditing={handleAdd}
-            placeholder="Ex.: Tênis de corrida"
+            placeholder={t("Ex.: Tênis de corrida")}
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.accent}
             returnKeyType="done"
             autoFocus
             maxLength={40}
-            accessibilityLabel="Nome do equipamento"
+            accessibilityLabel={t("Nome do equipamento")}
           />
           <Pressable
             onPress={handleAdd}
             hitSlop={6}
             style={styles.confirmButton}
             accessibilityRole="button"
-            accessibilityLabel="Adicionar equipamento"
+            accessibilityLabel={t("Adicionar equipamento")}
           >
             <Ionicons name="checkmark" size={17} color={colors.accentText} />
           </Pressable>
@@ -116,7 +119,7 @@ export function EquipmentField({ value, onChange }: EquipmentFieldProps) {
             onPress={closeInput}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Cancelar equipamento"
+            accessibilityLabel={t("Cancelar equipamento")}
           >
             <Ionicons name="close" size={18} color={colors.textSecondary} />
           </Pressable>
@@ -129,12 +132,12 @@ export function EquipmentField({ value, onChange }: EquipmentFieldProps) {
             pressed && styles.addButtonPressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Adicionar equipamento"
+          accessibilityLabel={t("Adicionar equipamento")}
         >
           <View style={styles.addIcon}>
             <Ionicons name="add" size={17} color={colors.accent} />
           </View>
-          <Text style={styles.addText}>Adicionar equipamento</Text>
+          <Text style={styles.addText}><T k="Adicionar equipamento" /></Text>
         </Pressable>
       )}
     </View>

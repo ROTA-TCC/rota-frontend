@@ -9,8 +9,11 @@ import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
 import { useTheme } from '@/providers/ThemeProvider';
 import { getActivitiesSummary } from '@/services/api/activityService';
 import { RecordSkeleton } from '@/components/skeleton/RecordSkeleton';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 export default function RecordScreen() {
+  const t = useT();
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useRecordColors();
@@ -65,7 +68,7 @@ export default function RecordScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Gravar</Text>
+        <Text style={styles.headerTitle}><T k="Gravar" /></Text>
       </View>
 
       <ScrollView
@@ -77,7 +80,7 @@ export default function RecordScreen() {
           <>
             <GoalProgressWidget progress={goalProgress} remaining={goalRemaining} />
 
-            <Text style={styles.sectionLabel}>Atividades</Text>
+            <Text style={styles.sectionLabel}><T k="Atividades" /></Text>
 
             {sports.map((sport: any) => (
           <SportCard
@@ -93,9 +96,9 @@ export default function RecordScreen() {
           style={({ pressed }) => [styles.moreButton, pressed && styles.moreButtonPressed]}
           onPress={handleMoreSports}
           accessibilityRole="button"
-          accessibilityLabel="Ver mais esportes"
+          accessibilityLabel={t("Ver mais esportes")}
         >
-          <Text style={styles.moreButtonText}>Mais esportes</Text>
+          <Text style={styles.moreButtonText}><T k="Mais esportes" /></Text>
         </Pressable>
           </>
         )}

@@ -3,7 +3,9 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -16,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
@@ -24,6 +27,8 @@ import { ApiError } from '@/services/api/interceptors';
 import * as ImagePicker from 'expo-image-picker';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
 import { CameraIcon } from '@/components/settings/icons';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 type FieldId = 'fullName' | 'phone' | 'email' | 'username';
 
@@ -38,6 +43,18 @@ type FieldErrors = Partial<Record<FieldId, string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^@[a-zA-Z0-9._]{3,30}$/;
+
+const GENDER_OPTIONS = [
+  { value: 'MASCULINO', label: 'Masculino' },
+  { value: 'FEMININO', label: 'Feminino' },
+  { value: 'OUTRO', label: 'Outro' },
+  { value: 'PREFIRO_NAO_DIZER', label: 'Prefiro não dizer' },
+] as const;
+
+type GenderValue = (typeof GENDER_OPTIONS)[number]['value'];
+
+const genderLabel = (value: string | null) =>
+  GENDER_OPTIONS.find((option) => option.value === value)?.label ?? 'Não informado';
 
 function formatPhone(value: string) {
   const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -136,6 +153,7 @@ function FormField({
 }
 
 export default function EditProfileScreen() {
+  const t = useT();
   const router = useRouter();
   const { logout } = useAuth();
   const { isDark } = useTheme();
@@ -157,6 +175,8 @@ export default function EditProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [genero, setGenero] = useState<GenderValue | null>(null);
+  const [genderVisible, setGenderVisible] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -171,6 +191,7 @@ export default function EditProfileScreen() {
           username: `@${me.user?.alias ?? ''}`,
         });
         setAvatarUrl(resolveAvatarUrl(me.profile?.avatarUrl));
+        setGenero((me.profile?.genero as GenderValue) ?? null);
       } catch {
         // keep mock fallback
       }
@@ -216,6 +237,7 @@ export default function EditProfileScreen() {
   const blurField = () => setFocusedField(null);
 
   const handleSave = async () => {
+    if (saving) return;
     if (!validate()) {
       return;
     }
@@ -227,6 +249,7 @@ export default function EditProfileScreen() {
         fullName: values.fullName.trim(),
         phone: phoneDigits ? values.phone : undefined,
         alias: values.username.trim().replace(/^@/, ''),
+        genero: genero ?? undefined,
       } as any);
       Alert.alert('Perfil atualizado', 'Suas informações foram atualizadas com sucesso.', [
         { text: 'OK', onPress: () => router.back() },
@@ -295,7 +318,7 @@ export default function EditProfileScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <SettingsTopBar title="Editar Perfil" onBack={() => router.back()} />
+      <SettingsTopBar title={t("Editar Perfil")} onBack={() => router.back()} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -313,15 +336,17 @@ export default function EditProfileScreen() {
                 source={avatarUrl ? { uri: avatarUrl } : undefined}
                 style={styles.avatarImage}
                 resizeMode="cover"
-                accessibilityLabel="Foto de perfil"
+                accessibilityLabel={t("Foto de perfil")}
               />
 
               <TouchableOpacity
                 style={styles.avatarButton}
                 activeOpacity={0.8}
                 onPress={handleAvatarPress}
+                disabled={uploadingAvatar}
                 accessibilityRole="button"
-                accessibilityLabel="Alterar foto de perfil"
+                accessibilityLabel={t("Alterar foto de perfil")}
+                accessibilityState={{ disabled: uploadingAvatar, busy: uploadingAvatar }}
               >
                 <CameraIcon size={16} color={colors.accentText} />
               </TouchableOpacity>
@@ -330,7 +355,7 @@ export default function EditProfileScreen() {
 
           <View style={styles.card}>
             <FormField
-              label="Nome completo"
+              label={t("Nome completo")}
               value={values.fullName}
               onChangeText={(value) => updateField('fullName', value)}
               onFocus={() => focusField('fullName')}
@@ -346,7 +371,7 @@ export default function EditProfileScreen() {
             />
 
             <FormField
-              label="Número de telefone"
+              label={t("Número de telefone")}
               value={values.phone}
               onChangeText={(value) => updateField('phone', formatPhone(value))}
               onFocus={() => focusField('phone')}
@@ -362,7 +387,7 @@ export default function EditProfileScreen() {
             />
 
             <FormField
-              label="E-mail"
+              label={t("E-mail")}
               value={values.email}
               onChangeText={(value) => updateField('email', value)}
               onFocus={() => focusField('email')}
@@ -381,7 +406,7 @@ export default function EditProfileScreen() {
             />
 
             <FormField
-              label="Nome de usuário"
+              label={t("Nome de usuário")}
               value={values.username}
               onChangeText={(value) => updateField('username', value.replace(/\s/g, ''))}
               onFocus={() => focusField('username')}
@@ -396,18 +421,33 @@ export default function EditProfileScreen() {
               textContentType="username"
               autoCorrect={false}
               maxLength={31}
-              isLast
             />
+
+            <TouchableOpacity
+              style={[styles.fieldRow, styles.fieldRowLast]}
+              activeOpacity={0.7}
+              onPress={() => setGenderVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("Alterar género")}
+            >
+              <Text style={styles.fieldLabel}><T k="Género" /></Text>
+              <View style={styles.genderValue}>
+                <Text style={styles.genderValueText}>{genderLabel(genero)}</Text>
+                <Ionicons name="chevron-forward" size={14} color={colors.textSecondary} />
+              </View>
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
             style={styles.saveButton}
             activeOpacity={0.85}
             onPress={handleSave}
+            disabled={saving}
             accessibilityRole="button"
-            accessibilityLabel="Salvar alterações"
+            accessibilityLabel={t("Salvar alterações")}
+            accessibilityState={{ disabled: saving, busy: saving }}
           >
-            <Text style={styles.saveLabel}>Salvar alterações</Text>
+            <Text style={styles.saveLabel}>{saving ? 'Salvando…' : 'Salvar alterações'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -415,12 +455,50 @@ export default function EditProfileScreen() {
             activeOpacity={0.7}
             onPress={handleDeleteAccount}
             accessibilityRole="button"
-            accessibilityLabel="Excluir conta"
+            accessibilityLabel={t("Excluir conta")}
           >
-            <Text style={styles.deleteLabel}>Excluir conta</Text>
+            <Text style={styles.deleteLabel}><T k="Excluir conta" /></Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={genderVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGenderVisible(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setGenderVisible(false)}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}><T k="Género" /></Text>
+            {GENDER_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={styles.modalOption}
+                activeOpacity={0.7}
+                onPress={() => {
+                  setGenero(option.value);
+                  setGenderVisible(false);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: genero === option.value }}
+              >
+                <Text
+                  style={[
+                    styles.modalOptionText,
+                    genero === option.value && styles.modalOptionTextActive,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+                {genero === option.value && (
+                  <Ionicons name="checkmark" size={16} color={colors.accent} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -548,5 +626,51 @@ const createStyles = (colors: SettingsPalette) =>
       color: colors.logout,
       fontSize: 14,
       fontWeight: '600',
+    },
+    genderValue: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    genderValueText: {
+      color: colors.textPrimary,
+      fontSize: 14,
+      fontWeight: '500',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.4)',
+      justifyContent: 'center',
+      paddingHorizontal: 24,
+    },
+    modalCard: {
+      backgroundColor: colors.card,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+    },
+    modalTitle: {
+      color: colors.textPrimary,
+      fontSize: 16,
+      fontWeight: '700',
+      marginVertical: 12,
+    },
+    modalOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    modalOptionText: {
+      color: colors.textPrimary,
+      fontSize: 14,
+    },
+    modalOptionTextActive: {
+      color: colors.accent,
+      fontWeight: '700',
     },
   });

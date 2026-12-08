@@ -13,8 +13,10 @@ import {
   validateForgotPasswordForm,
   type AuthFormErrors,
 } from '@/utils/validation';
+import { useT } from '@/providers/I18nProvider';
 
 export default function ForgotPasswordScreen() {
+  const t = useT();
   const router = useRouter();
   const theme = useAuthTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -65,8 +67,8 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthScreen
-      title="Esqueceu a senha?"
-      subtitle="Digite o e-mail associado à sua conta e enviaremos um código de verificação para redefinir sua senha."
+      title={t("Esqueceu a senha?")}
+      subtitle={t("Digite o e-mail associado à sua conta e enviaremos um código de verificação para redefinir sua senha.")}
       onBack={handleBack}
       footer={
         <AuthFooterLink
@@ -78,8 +80,8 @@ export default function ForgotPasswordScreen() {
     >
       <View style={styles.form}>
         <AuthInput
-          label="Endereço de e-mail"
-          placeholder="seuemail@exemplo.com"
+          label={t("Endereço de e-mail")}
+          placeholder={t("seuemail@exemplo.com")}
           value={email}
           onChangeText={(text) => {
             setEmail(text);
@@ -100,7 +102,7 @@ export default function ForgotPasswordScreen() {
           onSubmitEditing={handleSendCode}
         />
 
-        <AuthSubmitButton label="Enviar código" onPress={handleSendCode} loading={loading} />
+        <AuthSubmitButton label={t("Enviar código")} onPress={handleSendCode} loading={loading} />
       </View>
     </AuthScreen>
   );

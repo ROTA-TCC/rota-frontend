@@ -3,9 +3,12 @@
     "name": "rota-frontend",
     "slug": "rota-frontend",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/brand/icon.png",
-    "scheme": ["rotafrontend", "com.anonymous.rotafrontend"],
+    "scheme": [
+      "rotafrontend",
+      "com.anonymous.rotafrontend"
+    ],
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -40,6 +43,7 @@
         }
       ],
       "expo-font",
+      "expo-notifications",
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
@@ -49,7 +53,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Rota precisa acessar suas fotos, GIFs e vídeos para anexar mídias à atividade."
+          "photosPermission": "O Rota precisa acessar suas fotos, GIFs e v\u00eddeos para anexar m\u00eddias \u00e0 atividade."
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "O Rota usa Bluetooth para conectar seu smartwatch ou sensor e receber dados da atividade."
         }
       ]
     ],

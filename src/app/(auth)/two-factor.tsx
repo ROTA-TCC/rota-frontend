@@ -13,10 +13,13 @@ import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton';
 import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
 import { useAuth } from '@/providers/AuthProvider';
 import { ApiError } from '@/services/api/interceptors';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 const OTP_LENGTH = 6;
 
 export default function TwoFactorScreen() {
+  const t = useT();
   const router = useRouter();
   const { verifyTwoFactor, cancelTwoFactor } = useAuth();
   const theme = useAuthTheme();
@@ -102,10 +105,10 @@ export default function TwoFactorScreen() {
 
   return (
     <AuthScreen
-      title="Verificação em duas etapas"
+      title={t("Verificação em duas etapas")}
       subtitle={
         <>
-          Digite o código de {OTP_LENGTH} dígitos enviado para{' '}
+          <T k="Digite o código de" /> {OTP_LENGTH} <T k="dígitos enviado para" />{' '}
           <Text style={styles.email}>{emailLabel}</Text>
         </>
       }
@@ -144,7 +147,7 @@ export default function TwoFactorScreen() {
         {!!error && <Text style={styles.error}>{error}</Text>}
 
         <AuthSubmitButton
-          label="Verificar"
+          label={t("Verificar")}
           onPress={handleVerify}
           loading={loading}
         />

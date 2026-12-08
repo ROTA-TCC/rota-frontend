@@ -8,16 +8,22 @@ import 'react-native-reanimated';
 
 import { ActivityDraftProvider } from '@/providers/ActivityDraftProvider';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
+import { NotificationProvider } from '@/providers/NotificationProvider';
 import { MapSettingsProvider } from '@/providers/MapSettingsProvider';
 import { PlannedRouteProvider } from '@/providers/PlannedRouteProvider';
 import { ProfileSetupProvider } from '@/providers/ProfileSetupProvider';
+import { SmartwatchProvider } from '@/providers/SmartwatchProvider';
 import { ThemeProvider, useTheme } from '@/providers/ThemeProvider';
+import { I18nProvider } from '@/providers/I18nProvider';
+import { applyScreenOrientation } from '@/services/applyScreenOrientation';
+import { readScreenOrientationMode } from '@/services/screenOrientationSetting';
 
 SplashScreen.preventAutoHideAsync();
 
 const PROTECTED_ROOTS = new Set([
   '(tabs)',
   'settings',
+  'salvos',
   'edit-profile',
   'best-runners',
   'clubs',
@@ -26,7 +32,36 @@ const PROTECTED_ROOTS = new Set([
   'plans',
   'profile',
   'post',
+  'notifications',
+  'notifications-settings',
+  'general-settings',
+  'contagem-regressiva',
+  'precisao-do-gps',
+  'exibicao-ritmo',
+  'unidades-de-medida',
+  'orientacao-da-tela',
+  'visibilidade-das-atividades',
+  'conexoes-de-terceiros',
+  'offline-maps',
+  'frequencia-dos-audios',
+  'limpar-cache-local',
+  'sensores-cardiacos',
+  'add-shoe',
+  'athlete-profile',
+  'idioma',
+  'perguntas-frequentes',
 ]);
+
+function ScreenOrientationApplier() {
+  useEffect(() => {
+    let active = true;
+    readScreenOrientationMode()
+      .then((mode) => { if (active) return applyScreenOrientation(mode); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return null;
+}
 
 function AuthGate() {
   const { status } = useAuth();
@@ -63,6 +98,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthGate />
+      <ScreenOrientationApplier />
       <Stack
         screenOptions={{
           animation: 'slide_from_right',
@@ -77,12 +113,34 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
+        <Stack.Screen name="notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="notifications-settings" options={{ headerShown: false }} />
+        <Stack.Screen name="general-settings" options={{ headerShown: false }} />
+        <Stack.Screen name="contagem-regressiva" options={{ headerShown: false }} />
+        <Stack.Screen name="precisao-do-gps" options={{ headerShown: false }} />
+        <Stack.Screen name="exibicao-ritmo" options={{ headerShown: false }} />
+        <Stack.Screen name="unidades-de-medida" options={{ headerShown: false }} />
+        <Stack.Screen name="orientacao-da-tela" options={{ headerShown: false }} />
+        <Stack.Screen name="visibilidade-das-atividades" options={{ headerShown: false }} />
+        <Stack.Screen name="conexoes-de-terceiros" options={{ headerShown: false }} />
+        <Stack.Screen name="offline-maps" options={{ headerShown: false }} />
+        <Stack.Screen name="frequencia-dos-audios" options={{ headerShown: false }} />
+        <Stack.Screen name="limpar-cache-local" options={{ headerShown: false }} />
+        <Stack.Screen name="sensores-cardiacos" options={{ headerShown: false }} />
+        <Stack.Screen name="idioma" options={{ headerShown: false }} />
+        <Stack.Screen name="salvos" options={{ headerShown: false }} />
+        <Stack.Screen name="politica-de-privacidade" options={{ headerShown: false }} />
+        <Stack.Screen name="perguntas-frequentes" options={{ headerShown: false }} />
+        <Stack.Screen name="add-shoe" options={{ headerShown: false }} />
+        <Stack.Screen name="athlete-profile" options={{ headerShown: false }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
         <Stack.Screen name="best-runners" options={{ headerShown: false }} />
         <Stack.Screen name="clubs" options={{ headerShown: false }} />
         <Stack.Screen name="plans" options={{ headerShown: false }} />
         <Stack.Screen name="profile/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="post/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="activity/heart-rate" options={{ headerShown: false }} />
+        <Stack.Screen name="activity/calories" options={{ headerShown: false }} />
         <Stack.Screen
           name="activity/[id]"
           options={{ headerShown: false, gestureEnabled: false }}
@@ -112,17 +170,23 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <MapSettingsProvider>
-        <AuthProvider>
-          <ProfileSetupProvider>
-            <ActivityDraftProvider>
-              <PlannedRouteProvider>
-                <RootNavigator fontsLoaded={loaded} />
-              </PlannedRouteProvider>
-            </ActivityDraftProvider>
-          </ProfileSetupProvider>
-        </AuthProvider>
-      </MapSettingsProvider>
+      <I18nProvider>
+        <MapSettingsProvider>
+          <AuthProvider>
+            <NotificationProvider>
+              <ProfileSetupProvider>
+                <ActivityDraftProvider>
+                  <PlannedRouteProvider>
+                    <SmartwatchProvider>
+                      <RootNavigator fontsLoaded={loaded} />
+                    </SmartwatchProvider>
+                  </PlannedRouteProvider>
+                </ActivityDraftProvider>
+              </ProfileSetupProvider>
+            </NotificationProvider>
+          </AuthProvider>
+        </MapSettingsProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

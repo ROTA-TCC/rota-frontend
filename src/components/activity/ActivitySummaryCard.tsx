@@ -18,6 +18,8 @@ import { useMapSettings } from '@/providers/MapSettingsProvider';
 import type { SportId } from '@/types/record';
 import type { RunPayload } from '@/types/run';
 import { calculatePace, formatTime } from '@/utils/runUtils';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 interface ActivitySummaryCardProps {
   run: RunPayload;
@@ -49,6 +51,7 @@ export function ActivitySummaryCard({
   sport: selectedSport,
   createdAt,
 }: ActivitySummaryCardProps) {
+  const t = useT();
   const colors = useActivityFormColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { settings } = useMapSettings();
@@ -94,18 +97,18 @@ export function ActivitySummaryCard({
           <View style={styles.distanceBlock}>
             <View style={styles.distanceLine}>
               <Text style={styles.distanceValue}>{distanceKm}</Text>
-              <Text style={styles.distanceUnit}>km</Text>
+              <Text style={styles.distanceUnit}><T k="km" /></Text>
             </View>
-            <Text style={styles.distanceLabel}>Distância</Text>
+            <Text style={styles.distanceLabel}><T k="Distância" /></Text>
           </View>
 
           <View style={styles.secondaryStats}>
             <View style={styles.secondaryStat}>
-              <Text style={styles.secondaryLabel}>Tempo</Text>
+              <Text style={styles.secondaryLabel}><T k="Tempo" /></Text>
               <Text style={styles.secondaryValue}>{duration}</Text>
             </View>
             <View style={styles.secondaryStat}>
-              <Text style={styles.secondaryLabel}>Ritmo</Text>
+              <Text style={styles.secondaryLabel}><T k="Ritmo" /></Text>
               <Text style={styles.secondaryValue}>
                 {pace}
                 <Text style={styles.secondaryUnit}> /km</Text>
@@ -133,7 +136,7 @@ export function ActivitySummaryCard({
         ) : (
           <View style={styles.mapPlaceholder}>
             <Ionicons name="map-outline" size={26} color={colors.textMuted} />
-            <Text style={styles.mapPlaceholderText}>Rota indisponível</Text>
+            <Text style={styles.mapPlaceholderText}><T k="Rota indisponível" /></Text>
           </View>
         )}
 
@@ -144,7 +147,7 @@ export function ActivitySummaryCard({
             pressed && styles.mapTypeButtonPressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Alterar mapa, heatmaps e camadas"
+          accessibilityLabel={t("Alterar mapa, heatmaps e camadas")}
         >
           <Ionicons name="layers-outline" size={13} color="#FFFFFF" />
           <Text style={styles.mapTypeText}>{mapTypeOption.label}</Text>

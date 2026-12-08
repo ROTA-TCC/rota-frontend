@@ -40,8 +40,11 @@ import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { mapFeedCard } from '@/utils/feed';
 import type { ActivityPost } from '@/types/social';
 import type { StoryGroup } from '@/types/story';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 export default function HomeScreen() {
+  const t = useT();
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = useExploreColors();
@@ -217,6 +220,7 @@ export default function HomeScreen() {
         <ExploreHeader
           avatarUrl={avatarUrl}
           onAvatarPress={() => router.navigate('/(tabs)/profile')}
+          onNotificationsPress={() => router.push('/notifications')}
         />
 
         <Stories
@@ -229,44 +233,52 @@ export default function HomeScreen() {
 
         <GoalBanner goal="5 km" />
 
-        <DailyAverageCard
-          title="Atividade diária"
-          value={daily.steps}
-          unit="Passos"
-          data={[{ label: 'Hoje', value: daily.steps }]}
-          highlightIndex={0}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("Abrir atividade diária")}
+          onPress={() => router.push('/activity/daily')}
+        >
+          <DailyAverageCard
+            title={t("Atividade diária")}
+            value={daily.steps}
+            unit="Passos"
+            data={[{ label: 'Hoje', value: daily.steps }]}
+            highlightIndex={0}
+          />
+        </Pressable>
 
         <View style={styles.metricsGrid}>
           <MetricCard
-            title="Batimentos"
+            title={t("Batimentos")}
             icon={HeartIcon}
             value={daily.averageHeartRate ?? 0}
             unit="BPM"
             average={`${daily.averageHeartRate ?? 0} BPM`}
+            onPress={() => router.push('/activity/heart-rate')}
           />
           <MetricCard
-            title="Calorias"
+            title={t("Calorias")}
             icon={HeartIcon}
             value={daily.calories}
             unit="CAL"
             average={`${daily.calories} CAL`}
             variant="accent"
+            onPress={() => router.push('/activity/calories')}
           />
         </View>
 
         <View style={styles.feedSection}>
-          <Text style={styles.feedTitle}>Feed da comunidade</Text>
+          <Text style={styles.feedTitle}><T k="Feed da comunidade" /></Text>
           {loading ? <HomeFeedSkeleton /> : error ? (
             <View style={styles.center}>
               <Text style={styles.errorText}>{error}</Text>
               <Pressable style={styles.retryButton} onPress={() => { setLoading(true); void load(); }}>
-                <Text style={styles.retryText}>Tentar novamente</Text>
+                <Text style={styles.retryText}><T k="Tentar novamente" /></Text>
               </Pressable>
             </View>
           ) : posts.length === 0 ? (
             <View style={styles.center}>
-              <Text style={styles.emptyText}>Nenhuma publicação ainda. Seja o primeiro a postar!</Text>
+              <Text style={styles.emptyText}><T k="Nenhuma publicação ainda. Seja o primeiro a postar!" /></Text>
             </View>
           ) : (
             posts.map((post) => (
@@ -281,7 +293,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <Pressable style={styles.fab} onPress={() => setComposerVisible(true)} accessibilityLabel="Criar post">
+      <Pressable style={styles.fab} onPress={() => setComposerVisible(true)} accessibilityLabel={t("Criar post")}>
         <Ionicons name="add" size={26} color="#fff" />
       </Pressable>
 

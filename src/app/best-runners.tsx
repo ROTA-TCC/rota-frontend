@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,160 +17,41 @@ import {
   useLeaderboardsColors,
   type LeaderboardsPalette,
 } from '@/constants/leaderboardsTheme';
+import {
+  getRanking,
+  getRankingMe,
+  type RankingCategory,
+  type RankingDirection,
+  type RankingMember,
+  type RankingPeriod,
+} from '@/services/api/rankingService';
+import { UserAvatar } from '@/components/common/UserAvatar';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 type PeriodFilter = 'Semana' | 'Mês' | 'Ano' | 'Geral';
 type CategoryFilter = 'Geral' | 'Amigos' | 'Idade' | 'Género';
-type TrendDirection = 'up' | 'down';
-
-interface Runner {
-  id: string;
-  name: string;
-  points: number;
-  rank: number;
-  trend: TrendDirection;
-  trendDelta: number;
-  image: string;
-  gender: 'female' | 'male';
-  ageGroup: '18-24' | '25-34' | '35-44';
-  isFriend: boolean;
-}
 
 const PERIOD_FILTERS: PeriodFilter[] = ['Semana', 'Mês', 'Ano', 'Geral'];
 const CATEGORY_FILTERS: CategoryFilter[] = ['Geral', 'Amigos', 'Idade', 'Género'];
 
-const PERIOD_MULTIPLIERS: Record<PeriodFilter, number> = {
-  Semana: 1,
-  Mês: 4,
-  Ano: 52,
-  Geral: 260,
+const API_PERIOD: Record<PeriodFilter, RankingPeriod> = {
+  Semana: 'week',
+  Mês: 'month',
+  Ano: 'year',
+  Geral: 'all',
 };
 
-const CURRENT_USER: Runner = {
-  id: 'alex-morgan',
-  name: 'Alex Morgan',
-  points: 78,
-  rank: 8,
-  trend: 'up',
-  trendDelta: 1,
-  image: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-  gender: 'male',
-  ageGroup: '25-34',
-  isFriend: false,
+const API_CATEGORY: Record<CategoryFilter, RankingCategory> = {
+  Geral: 'all',
+  Amigos: 'friends',
+  Idade: 'age',
+  Género: 'gender',
 };
 
-const RUNNERS: Runner[] = [
-  {
-    id: 'samantha',
-    name: 'Samantha',
-    points: 250,
-    rank: 1,
-    trend: 'up',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    gender: 'female',
-    ageGroup: '25-34',
-    isFriend: true,
-  },
-  {
-    id: 'james-grant',
-    name: 'James Grant',
-    points: 125,
-    rank: 2,
-    trend: 'down',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    gender: 'male',
-    ageGroup: '35-44',
-    isFriend: false,
-  },
-  {
-    id: 'josh-nathan',
-    name: 'Josh Nathan',
-    points: 100,
-    rank: 3,
-    trend: 'up',
-    trendDelta: 2,
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    gender: 'male',
-    ageGroup: '18-24',
-    isFriend: true,
-  },
-  {
-    id: 'esther-howard',
-    name: 'Esther Howard',
-    points: 99,
-    rank: 4,
-    trend: 'up',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    gender: 'female',
-    ageGroup: '25-34',
-    isFriend: false,
-  },
-  {
-    id: 'kristin-watson',
-    name: 'Kristin Watson',
-    points: 85,
-    rank: 5,
-    trend: 'down',
-    trendDelta: 2,
-    image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    gender: 'female',
-    ageGroup: '35-44',
-    isFriend: true,
-  },
-  {
-    id: 'marina-costa',
-    name: 'Marina Costa',
-    points: 82,
-    rank: 6,
-    trend: 'up',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    gender: 'female',
-    ageGroup: '18-24',
-    isFriend: false,
-  },
-  {
-    id: 'rafael-lima',
-    name: 'Rafael Lima',
-    points: 80,
-    rank: 7,
-    trend: 'down',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80',
-    gender: 'male',
-    ageGroup: '25-34',
-    isFriend: true,
-  },
-  CURRENT_USER,
-  {
-    id: 'beatriz-santos',
-    name: 'Beatriz Santos',
-    points: 74,
-    rank: 9,
-    trend: 'down',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&auto=format&fit=crop&q=80',
-    gender: 'female',
-    ageGroup: '25-34',
-    isFriend: true,
-  },
-  {
-    id: 'lucas-oliveira',
-    name: 'Lucas Oliveira',
-    points: 70,
-    rank: 10,
-    trend: 'up',
-    trendDelta: 1,
-    image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=120&auto=format&fit=crop&q=80',
-    gender: 'male',
-    ageGroup: '35-44',
-    isFriend: false,
-  },
-];
 
 export default function BestRunnersScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useLeaderboardsColors();
@@ -180,23 +61,48 @@ export default function BestRunnersScreen() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activePeriod, setActivePeriod] = useState<PeriodFilter>('Semana');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('Geral');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [runners, setRunners] = useState<RankingMember[]>([]);
+  const [me, setMe] = useState<RankingMember | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const periodMultiplier = PERIOD_MULTIPLIERS[activePeriod];
+  // Debounce: evita uma chamada à API a cada tecla da pesquisa.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const filteredRunners = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
 
-    return RUNNERS.filter((runner) => {
-      if (activeCategory === 'Amigos' && !runner.isFriend) return false;
-      if (activeCategory === 'Idade' && runner.ageGroup !== CURRENT_USER.ageGroup) return false;
-      if (activeCategory === 'Género' && runner.gender !== CURRENT_USER.gender) return false;
-      if (query && !runner.name.toLowerCase().includes(query)) return false;
-      return true;
-    });
-  }, [activeCategory, search]);
+    (async () => {
+      try {
+        const [ranking, mine] = await Promise.all([
+          getRanking({
+            period: API_PERIOD[activePeriod],
+            category: API_CATEGORY[activeCategory],
+            search: debouncedSearch || undefined,
+            compare: 'week',
+            limit: 50,
+            offset: 0,
+          }),
+          getRankingMe({ period: API_PERIOD[activePeriod] }),
+        ]);
+        if (!active) return;
+        setRunners(Array.isArray(ranking?.members) ? ranking.members : []);
+        setMe(mine?.me ?? null);
+      } catch {
+        if (active) setRunners([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
 
-  const formatPoints = (points: number) =>
-    `${(points * periodMultiplier).toLocaleString('pt-BR')} pts`;
+    return () => {
+      active = false;
+    };
+  }, [activePeriod, activeCategory, debouncedSearch]);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -223,20 +129,44 @@ export default function BestRunnersScreen() {
     );
   };
 
-  const renderTrend = (trend: TrendDirection, delta?: number) => (
-    <View style={[styles.trendBadge, trend === 'up' ? styles.trendUp : styles.trendDown]}>
-      <MaterialCommunityIcons
-        name={trend === 'up' ? 'chevron-double-up' : 'chevron-double-down'}
-        size={14}
-        color={trend === 'up' ? colors.positive : colors.negative}
-      />
-      {delta != null && (
-        <Text style={[styles.trendText, trend === 'up' ? styles.trendTextUp : styles.trendTextDown]}>
-          {delta}
-        </Text>
-      )}
-    </View>
-  );
+  const openProfile = (userId?: string) => {
+    if (userId) router.push(`/profile/${userId}`);
+  };
+
+  const renderTrend = (direction?: RankingDirection, delta?: number | null) => {
+    const isUp = direction === 'up';
+    const isDown = direction === 'down';
+    const value = Math.abs(delta ?? 0);
+
+    return (
+      <View
+        style={[
+          styles.trendBadge,
+          isUp ? styles.trendUp : isDown ? styles.trendDown : { backgroundColor: colors.cardAlt },
+        ]}
+      >
+        <MaterialCommunityIcons
+          name={
+            isUp
+              ? 'chevron-double-up'
+              : isDown
+                ? 'chevron-double-down'
+                : direction === 'new'
+                  ? 'star-four-points-outline'
+                  : 'minus'
+          }
+          size={14}
+          color={isUp ? colors.positive : isDown ? colors.negative : colors.textSecondary}
+        />
+        {(isUp || isDown) && value > 0 && (
+          <Text style={[styles.trendText, isUp ? styles.trendTextUp : styles.trendTextDown]}>
+            {isUp ? '+' : '-'}
+            {value}
+          </Text>
+        )}
+      </View>
+    );
+  };
 
   const getRankStyle = (rank: number) => {
     if (rank === 1) return styles.rankFirst;
@@ -253,19 +183,19 @@ export default function BestRunnersScreen() {
           hitSlop={8}
           style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
           accessibilityRole="button"
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t("Voltar")}
         >
           <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
         </Pressable>
 
-        <Text style={styles.headerTitle}>Best Runners</Text>
+        <Text style={styles.headerTitle}><T k="Best Runners" /></Text>
 
         <Pressable
           onPress={handleOptions}
           hitSlop={8}
           style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
           accessibilityRole="button"
-          accessibilityLabel="Opções do ranking"
+          accessibilityLabel={t("Opções do ranking")}
         >
           <Ionicons name="options-outline" size={20} color={colors.textPrimary} />
         </Pressable>
@@ -288,19 +218,19 @@ export default function BestRunnersScreen() {
             onChangeText={setSearch}
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
-            placeholder="Pesquisar atleta por nome..."
+            placeholder={t("Pesquisar atleta por nome...")}
             placeholderTextColor={colors.textSecondary}
             returnKeyType="search"
             autoCapitalize="none"
             autoCorrect={false}
-            accessibilityLabel="Pesquisar atleta por nome"
+            accessibilityLabel={t("Pesquisar atleta por nome")}
           />
           {!!search && (
             <Pressable
               onPress={() => setSearch('')}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Limpar pesquisa"
+              accessibilityLabel={t("Limpar pesquisa")}
             >
               <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
             </Pressable>
@@ -346,60 +276,85 @@ export default function BestRunnersScreen() {
         </View>
 
         <View style={styles.list}>
-          {filteredRunners.map((runner) => (
-            <View key={runner.id} style={styles.runnerRow}>
-              <View style={styles.runnerLeft}>
-                <Text style={[styles.rank, getRankStyle(runner.rank)]}>{runner.rank}</Text>
+          {loading && (
+            <ActivityIndicator color={colors.accent} style={{ marginVertical: 40 }} />
+          )}
 
-                <Image source={{ uri: runner.image }} style={styles.avatar} />
+          {!loading &&
+            runners.map((runner) => (
+              <Pressable
+                key={runner.userId}
+                onPress={() => openProfile(runner.userId)}
+                style={({ pressed }) => [styles.runnerRow, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver perfil de ${runner.alias}`}
+              >
+                <View style={styles.runnerLeft}>
+                  <Text style={[styles.rank, getRankStyle(runner.rank)]}>{runner.rank}</Text>
 
-                <View style={styles.runnerMeta}>
-                  <Text style={styles.runnerName} numberOfLines={1}>
-                    {runner.name}
-                  </Text>
-                  <Text style={styles.runnerScore}>{formatPoints(runner.points)}</Text>
+                  <UserAvatar
+                    uri={runner.avatarUrl}
+                    style={styles.avatar}
+                    label={`Foto de ${runner.alias}`}
+                  />
+
+                  <View style={styles.runnerMeta}>
+                    <Text style={styles.runnerName} numberOfLines={1}>
+                      {runner.alias}
+                    </Text>
+                    <Text style={styles.runnerScore}>
+                      {runner.points.toLocaleString('pt-BR')} <T k="pts" />
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              {renderTrend(runner.trend, runner.trendDelta)}
-            </View>
-          ))}
+                {renderTrend(runner.direction, runner.positionDelta)}
+              </Pressable>
+            ))}
 
-          {filteredRunners.length === 0 && (
+          {!loading && runners.length === 0 && (
             <View style={styles.emptyState}>
               <Ionicons name="search-outline" size={30} color={colors.textSecondary} />
-              <Text style={styles.emptyTitle}>Nenhum corredor encontrado</Text>
+              <Text style={styles.emptyTitle}><T k="Nenhum corredor encontrado" /></Text>
               <Text style={styles.emptyText}>
-                Tente buscar por outro nome ou ajuste os filtros.
+                <T k="Tente buscar por outro nome ou ajuste os filtros." />
               </Text>
             </View>
           )}
         </View>
       </ScrollView>
 
-      <View
-        style={[
-          styles.stickyPanel,
-          { paddingBottom: Math.max(insets.bottom, 14) },
-        ]}
-      >
-        <View style={styles.stickyUser}>
-          <View style={styles.userAvatarRing}>
-            <Image source={{ uri: CURRENT_USER.image }} style={styles.userAvatar} />
+      {me ? (
+        <View
+          style={[
+            styles.stickyPanel,
+            { paddingBottom: Math.max(insets.bottom, 14) },
+          ]}
+        >
+          <View style={styles.stickyUser}>
+            <View style={styles.userAvatarRing}>
+              <UserAvatar
+                uri={me.avatarUrl}
+                style={styles.userAvatar}
+                label={`Foto de ${me.alias}`}
+              />
+            </View>
+
+            <View>
+              <Text style={styles.userBadge}><T k="Sua posição" /></Text>
+              <Text style={styles.stickyName}>{me.alias}</Text>
+              <Text style={styles.stickyScore}>
+                {me.points.toLocaleString('pt-BR')} <T k="pts" />
+              </Text>
+            </View>
           </View>
 
-          <View>
-            <Text style={styles.userBadge}>Sua posição</Text>
-            <Text style={styles.stickyName}>{CURRENT_USER.name}</Text>
-            <Text style={styles.stickyScore}>{formatPoints(CURRENT_USER.points)}</Text>
+          <View style={styles.stickyRank}>
+            <Text style={styles.stickyRankText}>{me.rank}º</Text>
+            {renderTrend(me.direction, me.positionDelta)}
           </View>
         </View>
-
-        <View style={styles.stickyRank}>
-          <Text style={styles.stickyRankText}>{CURRENT_USER.rank}º</Text>
-          {renderTrend(CURRENT_USER.trend)}
-        </View>
-      </View>
+      ) : null}
     </View>
   );
 }

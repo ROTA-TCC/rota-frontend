@@ -1,16 +1,17 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, View, Text, Image, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/leaderboardsTheme';
+import type { RankingMember } from '@/services/api/rankingService';
+import { UserAvatar } from '@/components/common/UserAvatar';
+import { T } from '@/i18n/T';
 
 type LeaderboardPodiumProps = {
-  onTriggerConfetti?: () => void;
-  top3?: { rank: number; name: string; points: number; image?: string }[];
+  onRunnerPress?: (runner: RankingMember) => void;
+  top3?: RankingMember[];
 };
 
-const DEFAULT_IMG = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80';
-
-export const LeaderboardPodium = ({ onTriggerConfetti, top3 }: LeaderboardPodiumProps) => {
+export const LeaderboardPodium = ({ onRunnerPress, top3 }: LeaderboardPodiumProps) => {
   const colors = useLeaderboardsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -18,32 +19,38 @@ export const LeaderboardPodium = ({ onTriggerConfetti, top3 }: LeaderboardPodium
   const second = top3?.find((t) => t.rank === 2) ?? top3?.[1];
   const third = top3?.find((t) => t.rank === 3) ?? top3?.[2];
 
+  const handleRunnerPress = (runner?: RankingMember) => {
+    if (runner) onRunnerPress?.(runner);
+  };
+
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Classificações</Text>
+      <Text style={styles.title}><T k="Classificações" /></Text>
 
       <View style={styles.podiumContainer}>
         <PodiumCol
           rank={2}
-          name={second?.name ?? '-'}
+          name={second?.alias ?? '-'}
           points={`${second?.points ?? 0} pt`}
-          image={second?.image ?? DEFAULT_IMG}
+          image={second?.avatarUrl}
+          onPress={second ? () => handleRunnerPress(second) : undefined}
           styles={styles}
         />
         <PodiumCol
           rank={1}
-          name={first?.name ?? '-'}
+          name={first?.alias ?? '-'}
           points={`${first?.points ?? 0} pt`}
-          image={first?.image ?? DEFAULT_IMG}
+          image={first?.avatarUrl}
           isFirst
-          onPress={onTriggerConfetti}
+          onPress={first ? () => handleRunnerPress(first) : undefined}
           styles={styles}
         />
         <PodiumCol
           rank={3}
-          name={third?.name ?? '-'}
+          name={third?.alias ?? '-'}
           points={`${third?.points ?? 0} pt`}
-          image={third?.image ?? DEFAULT_IMG}
+          image={third?.avatarUrl}
+          onPress={third ? () => handleRunnerPress(third) : undefined}
           styles={styles}
         />
       </View>
@@ -55,6 +62,9 @@ const PodiumCol = ({ rank, name, points, image, isFirst, onPress, styles }: any)
   <TouchableOpacity
     activeOpacity={1}
     onPress={onPress}
+    disabled={!onPress}
+    accessibilityRole={onPress ? 'button' : undefined}
+    accessibilityLabel={onPress ? `Ver perfil de ${name}` : undefined}
     style={[styles.podiumCol, isFirst && styles.first]}
   >
     <View style={[styles.awardIcon, rank === 1 ? styles.trophy : styles.star]}>
@@ -70,7 +80,7 @@ const PodiumCol = ({ rank, name, points, image, isFirst, onPress, styles }: any)
       {rank !== 1 && <Text style={styles.rankNum}>{rank}</Text>}
     </View>
     <View style={styles.avatarRing}>
-      <Image source={{ uri: image }} style={styles.avatarImg} />
+      <UserAvatar uri={image} style={styles.avatarImg} label={`Foto de ${name}`} />
     </View>
     <Text style={styles.userName}>{name}</Text>
     <Text style={styles.userPts}>{points}</Text>

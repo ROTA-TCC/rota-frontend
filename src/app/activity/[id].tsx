@@ -28,6 +28,8 @@ import { useTheme } from '@/providers/ThemeProvider';
 import type { PublishedActivity } from '@/types/activity';
 import { buildCaloriesChart } from '@/utils/activityMetrics';
 import { calculatePace, formatTime } from '@/utils/runUtils';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 const DEFAULT_CENTER: [number, number] = [-23.55052, -46.633308];
 
@@ -95,6 +97,7 @@ const getActivityTitle = (activity: PublishedActivity) =>
   activity.title || `${SPORT_LABELS[activity.sport]} concluída`;
 
 export default function ActivityDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -204,12 +207,12 @@ export default function ActivityDetailScreen() {
             pressed && styles.headerButtonPressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Voltar ao feed"
+          accessibilityLabel={t("Voltar ao feed")}
         >
           <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
         </Pressable>
 
-        <Text style={styles.headerTitle}>Detalhes</Text>
+        <Text style={styles.headerTitle}><T k="Detalhes" /></Text>
 
         <Pressable
           onPress={handleShare}
@@ -221,7 +224,7 @@ export default function ActivityDetailScreen() {
             !activity && styles.headerButtonDisabled,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Compartilhar atividade"
+          accessibilityLabel={t("Compartilhar atividade")}
         >
           <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
         </Pressable>
@@ -268,7 +271,7 @@ export default function ActivityDetailScreen() {
               >
                 {formatDistance(activity.run.distanceMeters)}
               </Text>
-              <Text style={styles.distanceUnit}>Quilômetros</Text>
+              <Text style={styles.distanceUnit}><T k="Quilômetros" /></Text>
             </View>
           </View>
 
@@ -280,9 +283,9 @@ export default function ActivityDetailScreen() {
                 pressed && styles.cardHeaderPressed,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Ver detalhes da queima de calorias"
+              accessibilityLabel={t("Ver detalhes da queima de calorias")}
             >
-              <Text style={styles.cardTitle}>Queima de calorias</Text>
+              <Text style={styles.cardTitle}><T k="Queima de calorias" /></Text>
               <Ionicons
                 name="chevron-forward"
                 size={15}
@@ -292,26 +295,26 @@ export default function ActivityDetailScreen() {
 
             <View style={styles.statsRow}>
               <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Média</Text>
+                <Text style={styles.statLabel}><T k="Média" /></Text>
                 <View style={styles.statValueRow}>
                   <Text style={styles.statValue}>{chart.average}</Text>
-                  <Text style={styles.statUnit}>kcal</Text>
+                  <Text style={styles.statUnit}><T k="kcal" /></Text>
                 </View>
               </View>
 
               <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Mín</Text>
+                <Text style={styles.statLabel}><T k="Mín" /></Text>
                 <View style={styles.statValueRow}>
                   <Text style={styles.statValue}>{chart.min}</Text>
-                  <Text style={styles.statUnit}>kcal</Text>
+                  <Text style={styles.statUnit}><T k="kcal" /></Text>
                 </View>
               </View>
 
               <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Máx</Text>
+                <Text style={styles.statLabel}><T k="Máx" /></Text>
                 <View style={styles.statValueRow}>
                   <Text style={styles.statValue}>{chart.max}</Text>
-                  <Text style={styles.statUnit}>kcal</Text>
+                  <Text style={styles.statUnit}><T k="kcal" /></Text>
                 </View>
               </View>
             </View>
@@ -329,9 +332,9 @@ export default function ActivityDetailScreen() {
               onPress={handleOpenRoute}
               style={styles.mapHeader}
               accessibilityRole="button"
-              accessibilityLabel="Abrir rota gravada"
+              accessibilityLabel={t("Abrir rota gravada")}
             >
-              <Text style={styles.mapTitle}>Rota do mapa</Text>
+              <Text style={styles.mapTitle}><T k="Rota do mapa" /></Text>
               <Ionicons
                 name="chevron-forward"
                 size={15}
@@ -363,7 +366,7 @@ export default function ActivityDetailScreen() {
                     size={28}
                     color={colors.textMuted}
                   />
-                  <Text style={styles.mapPlaceholderText}>Rota indisponível</Text>
+                  <Text style={styles.mapPlaceholderText}><T k="Rota indisponível" /></Text>
                 </View>
               )}
 
@@ -372,7 +375,7 @@ export default function ActivityDetailScreen() {
                   style={StyleSheet.absoluteFill}
                   onPress={handleOpenRoute}
                   accessibilityRole="button"
-                  accessibilityLabel="Ver rota completa"
+                  accessibilityLabel={t("Ver rota completa")}
                 />
               ) : null}
             </View>
@@ -385,10 +388,10 @@ export default function ActivityDetailScreen() {
               pressed && styles.actionButtonPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Ver rota gravada"
+            accessibilityLabel={t("Ver rota gravada")}
           >
             <Ionicons name="map-outline" size={18} color={colors.accentText} />
-            <Text style={styles.actionButtonText}>Ver rota gravada</Text>
+            <Text style={styles.actionButtonText}><T k="Ver rota gravada" /></Text>
           </Pressable>
         </ScrollView>
       ) : (
@@ -400,9 +403,9 @@ export default function ActivityDetailScreen() {
               color={colors.textSecondary}
             />
           </View>
-          <Text style={styles.emptyTitle}>Atividade não encontrada</Text>
+          <Text style={styles.emptyTitle}><T k="Atividade não encontrada" /></Text>
           <Text style={styles.emptyText}>
-            Esta atividade não está mais disponível neste dispositivo.
+            <T k="Esta atividade não está mais disponível neste dispositivo." />
           </Text>
           <Pressable
             onPress={handleBack}
@@ -411,9 +414,9 @@ export default function ActivityDetailScreen() {
               pressed && styles.emptyButtonPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Voltar ao feed"
+            accessibilityLabel={t("Voltar ao feed")}
           >
-            <Text style={styles.emptyButtonText}>Voltar ao feed</Text>
+            <Text style={styles.emptyButtonText}><T k="Voltar ao feed" /></Text>
           </Pressable>
         </View>
       )}
@@ -437,7 +440,7 @@ export default function ActivityDetailScreen() {
                 pressed && styles.headerButtonPressed,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Fechar rota"
+              accessibilityLabel={t("Fechar rota")}
             >
               <Ionicons
                 name="arrow-back"
@@ -446,7 +449,7 @@ export default function ActivityDetailScreen() {
               />
             </Pressable>
 
-            <Text style={styles.headerTitle}>Rota gravada</Text>
+            <Text style={styles.headerTitle}><T k="Rota gravada" /></Text>
             <Pressable
               onPress={() => setIsLayersVisible(true)}
               hitSlop={8}
@@ -455,7 +458,7 @@ export default function ActivityDetailScreen() {
                 pressed && styles.headerButtonPressed,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Abrir configurações do mapa"
+              accessibilityLabel={t("Abrir configurações do mapa")}
             >
               <Ionicons
                 name="layers-outline"
@@ -485,21 +488,21 @@ export default function ActivityDetailScreen() {
             ]}
           >
             <View style={styles.routeStat}>
-              <Text style={styles.routeStatLabel}>Distância</Text>
+              <Text style={styles.routeStatLabel}><T k="Distância" /></Text>
               <Text style={styles.routeStatValue}>
-                {formatDistance(activity?.run.distanceMeters ?? 0)} km
+                {formatDistance(activity?.run.distanceMeters ?? 0)} <T k="km" />
               </Text>
             </View>
             <View style={styles.routeDivider} />
             <View style={styles.routeStat}>
-              <Text style={styles.routeStatLabel}>Tempo</Text>
+              <Text style={styles.routeStatLabel}><T k="Tempo" /></Text>
               <Text style={styles.routeStatValue}>
                 {formatTime(activity?.run.durationSeconds ?? 0)}
               </Text>
             </View>
             <View style={styles.routeDivider} />
             <View style={styles.routeStat}>
-              <Text style={styles.routeStatLabel}>Ritmo</Text>
+              <Text style={styles.routeStatLabel}><T k="Ritmo" /></Text>
               <Text style={styles.routeStatValue}>
                 {calculatePace(
                   activity?.run.durationSeconds ?? 0,

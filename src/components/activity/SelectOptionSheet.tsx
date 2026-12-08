@@ -15,6 +15,7 @@ import {
   type ActivityFormPalette,
 } from '@/constants/activityFormTheme';
 import type { ActivitySelectOption } from '@/types/activity';
+import { useT } from '@/providers/I18nProvider';
 
 interface SelectOptionSheetProps {
   visible: boolean;
@@ -33,6 +34,7 @@ export function SelectOptionSheet({
   onSelect,
   onClose,
 }: SelectOptionSheetProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const colors = useActivityFormColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -55,7 +57,7 @@ export function SelectOptionSheet({
           style={styles.backdrop}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Fechar opções"
+          accessibilityLabel={t("Fechar opções")}
         />
 
         <View
@@ -74,7 +76,7 @@ export function SelectOptionSheet({
                 pressed && styles.closeButtonPressed,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Fechar"
+              accessibilityLabel={t("Fechar")}
             >
               <Ionicons name="close" size={18} color={colors.textPrimary} />
             </Pressable>

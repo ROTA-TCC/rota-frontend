@@ -2,13 +2,16 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
 import { ArrowLeftIcon } from './icons';
+import { useI18n } from '@/providers/I18nProvider';
 
 interface SettingsTopBarProps {
   title?: string;
   onBack: () => void;
 }
 
-export function SettingsTopBar({ title = 'Configurações', onBack }: SettingsTopBarProps) {
+export function SettingsTopBar({ title, onBack }: SettingsTopBarProps) {
+  const { t } = useI18n();
+  const resolvedTitle = title ?? t('settings.title');
   const colors = useSettingsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -19,12 +22,12 @@ export function SettingsTopBar({ title = 'Configurações', onBack }: SettingsTo
         activeOpacity={0.7}
         onPress={onBack}
         accessibilityRole="button"
-        accessibilityLabel="Voltar"
+        accessibilityLabel={t('common.back')}
       >
         <ArrowLeftIcon size={20} color={colors.textPrimary} />
       </TouchableOpacity>
 
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title}>{resolvedTitle}</Text>
 
       <View style={styles.spacer} />
     </View>

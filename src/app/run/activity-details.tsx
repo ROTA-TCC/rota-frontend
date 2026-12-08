@@ -40,8 +40,11 @@ import { createRun } from '@/services/api/runService';
 import { registerDistanceRecord } from '@/services/localRecords';
 import type { ActivityMedia, PublishedActivity } from '@/types/activity';
 import type { SportId } from '@/types/record';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 export default function ActivityDetailsScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
@@ -155,7 +158,7 @@ export default function ActivityDetailsScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.headerTitle}>Salvar atividade</Text>
+        <Text style={styles.headerTitle}><T k="Salvar atividade" /></Text>
 
         <Pressable
           onPress={handleDiscard}
@@ -167,7 +170,7 @@ export default function ActivityDetailsScreen() {
             isSaving && styles.buttonDisabled,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Fechar e descartar atividade"
+          accessibilityLabel={t("Fechar e descartar atividade")}
         >
           <Ionicons name="close" size={20} color={colors.textPrimary} />
         </Pressable>
@@ -196,25 +199,25 @@ export default function ActivityDetailsScreen() {
               'Detalhes da atividade',
               <>
                 <ActivityTextField
-                  label="Título da atividade"
+                  label={t("Título da atividade")}
                   value={title}
                   onChangeText={setTitle}
-                  placeholder="Dê um título para sua corrida"
+                  placeholder={t("Dê um título para sua corrida")}
                   maxLength={60}
                   returnKeyType="next"
                 />
 
                 <ActivityTextField
-                  label="Descrição"
+                  label={t("Descrição")}
                   value={description}
                   onChangeText={setDescription}
-                  placeholder="Como foi? Compartilhe mais informações..."
+                  placeholder={t("Como foi? Compartilhe mais informações...")}
                   maxLength={500}
                   multiline
                 />
 
                 <SelectField
-                  label="Tipo de esporte/atividade"
+                  label={t("Tipo de esporte/atividade")}
                   value={sport}
                   options={SPORT_OPTIONS}
                   onSelect={(value) => setSport(value as SportId)}
@@ -222,7 +225,7 @@ export default function ActivityDetailsScreen() {
                 />
 
                 <SelectField
-                  label="Tag de atividade"
+                  label={t("Tag de atividade")}
                   value={tag}
                   options={TAG_OPTIONS}
                   onSelect={setTag}
@@ -230,7 +233,7 @@ export default function ActivityDetailsScreen() {
                 />
 
                 <SelectField
-                  label="Grau de esforço"
+                  label={t("Grau de esforço")}
                   value={effort}
                   options={EFFORT_OPTIONS}
                   onSelect={setEffort}
@@ -250,10 +253,10 @@ export default function ActivityDetailsScreen() {
               'Privacidade',
               <>
                 <ActivityTextField
-                  label="Observações privadas"
+                  label={t("Observações privadas")}
                   value={privateNotes}
                   onChangeText={setPrivateNotes}
-                  placeholder="Anote suas observações privadas aqui..."
+                  placeholder={t("Anote suas observações privadas aqui...")}
                   maxLength={500}
                   multiline
                   icon="lock-closed-outline"
@@ -261,7 +264,7 @@ export default function ActivityDetailsScreen() {
                 />
 
                 <SelectField
-                  label="Quem pode ver"
+                  label={t("Quem pode ver")}
                   value={visibility}
                   options={VISIBILITY_OPTIONS}
                   onSelect={setVisibility}
@@ -269,19 +272,19 @@ export default function ActivityDetailsScreen() {
                 />
 
                 <SelectField
-                  label="Detalhes ocultos"
+                  label={t("Detalhes ocultos")}
                   value={hiddenDetails}
                   options={HIDDEN_DETAILS_OPTIONS}
                   onSelect={setHiddenDetails}
-                  placeholder="Escolher"
+                  placeholder={t("Escolher")}
                   modalTitle="Detalhes ocultos"
                 />
 
                 <View style={styles.muteRow}>
                   <View style={styles.muteText}>
-                    <Text style={styles.muteTitle}>Silenciar atividade</Text>
+                    <Text style={styles.muteTitle}><T k="Silenciar atividade" /></Text>
                     <Text style={styles.muteSubtitle}>
-                      Não publicar nos feeds Início ou de clubes
+                      <T k="Não publicar nos feeds Início ou de clubes" />
                     </Text>
                   </View>
 
@@ -291,7 +294,7 @@ export default function ActivityDetailsScreen() {
                     trackColor={{ false: colors.cardAlt, true: colors.accent }}
                     thumbColor={muteActivity ? colors.accentText : colors.card}
                     ios_backgroundColor={colors.cardAlt}
-                    accessibilityLabel="Silenciar atividade"
+                    accessibilityLabel={t("Silenciar atividade")}
                   />
                 </View>
               </>
@@ -313,7 +316,7 @@ export default function ActivityDetailsScreen() {
                 isSaving && styles.buttonDisabled,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Descartar atividade"
+              accessibilityLabel={t("Descartar atividade")}
             >
               <Ionicons name="trash-outline" size={19} color={colors.danger} />
             </Pressable>
@@ -328,7 +331,7 @@ export default function ActivityDetailsScreen() {
                 isSaving && styles.buttonDisabled,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Salvar atividade"
+              accessibilityLabel={t("Salvar atividade")}
             >
               {isSaving ? (
                 <ActivityIndicator size="small" color={colors.accentText} />
@@ -350,9 +353,9 @@ export default function ActivityDetailsScreen() {
               color={colors.textSecondary}
             />
           </View>
-          <Text style={styles.emptyTitle}>Nenhuma atividade pendente</Text>
+          <Text style={styles.emptyTitle}><T k="Nenhuma atividade pendente" /></Text>
           <Text style={styles.emptyText}>
-            Finalize uma corrida para revisar os detalhes antes de publicar.
+            <T k="Finalize uma corrida para revisar os detalhes antes de publicar." />
           </Text>
           <Pressable
             onPress={() => router.replace('/(tabs)/record')}
@@ -361,9 +364,9 @@ export default function ActivityDetailsScreen() {
               pressed && styles.emptyButtonPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Voltar para gravar"
+            accessibilityLabel={t("Voltar para gravar")}
           >
-            <Text style={styles.emptyButtonText}>Voltar para gravar</Text>
+            <Text style={styles.emptyButtonText}><T k="Voltar para gravar" /></Text>
           </Pressable>
         </View>
       )}

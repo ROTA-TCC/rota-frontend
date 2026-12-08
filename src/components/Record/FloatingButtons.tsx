@@ -4,14 +4,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/providers/ThemeProvider';
 import { MapFab } from '../map/MapFab';
+import { useT } from '@/providers/I18nProvider';
 
 type FloatingButtonsProps = {
   onBack?: () => void;
   onOpenLayers?: () => void;
   onCreateRoute?: () => void;
+  onOpenControls?: () => void;
+  onLocate?: () => void;
 };
 
-export default function FloatingButtons({ onBack, onOpenLayers, onCreateRoute }: FloatingButtonsProps) {
+export default function FloatingButtons({ onBack, onOpenLayers, onCreateRoute, onOpenControls, onLocate }: FloatingButtonsProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
   const topInset = insets?.top ? Math.max(insets.top, 20) : 40;
@@ -23,6 +27,8 @@ export default function FloatingButtons({ onBack, onOpenLayers, onCreateRoute }:
         style={[styles.btnCircle, { top: topInset + 10, left: 20 }]}
         onPress={onBack}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={t("Voltar")}
         hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
       >
         <Ionicons
@@ -33,8 +39,23 @@ export default function FloatingButtons({ onBack, onOpenLayers, onCreateRoute }:
         />
       </TouchableOpacity>
 
+      <TouchableOpacity
+        style={[styles.btnCircle, { top: topInset + 10, right: 20 }]}
+        onPress={onOpenControls}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={t("Abrir configurações e controles da atividade")}
+        hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+      >
+        <Ionicons
+          name="settings-outline"
+          size={22}
+          color={isDark ? '#FFFFFF' : '#111113'}
+        />
+      </TouchableOpacity>
+
       <View style={styles.fabWrapper} pointerEvents="box-none">
-        <MapFab onOpenLayers={onOpenLayers} onCreateRoute={onCreateRoute} />
+        <MapFab onOpenLayers={onOpenLayers} onCreateRoute={onCreateRoute} onLocate={onLocate} />
       </View>
     </>
   );

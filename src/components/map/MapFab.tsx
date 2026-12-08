@@ -4,13 +4,20 @@ import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useMapColors, type MapPalette } from '@/constants/mapTheme';
 import { useMapSettings } from '@/providers/MapSettingsProvider';
+import { useT } from '@/providers/I18nProvider';
 
 interface MapFabProps {
   onOpenLayers?: () => void;
   onCreateRoute?: () => void;
+  onLocate?: () => void;
 }
 
-export const MapFab = ({ onOpenLayers, onCreateRoute }: MapFabProps = {}) => {
+export const MapFab = ({
+  onOpenLayers,
+  onCreateRoute,
+  onLocate,
+}: MapFabProps = {}) => {
+  const t = useT();
   const colors = useMapColors();
   const { settings } = useMapSettings();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -61,6 +68,11 @@ export const MapFab = ({ onOpenLayers, onCreateRoute }: MapFabProps = {}) => {
     onCreateRoute?.();
   };
 
+  const handleLocate = () => {
+    closeFab();
+    onLocate?.();
+  };
+
   const translateY1 = animation.interpolate({
     inputRange: [0, 1],
     outputRange: [0, -60],
@@ -103,7 +115,7 @@ export const MapFab = ({ onOpenLayers, onCreateRoute }: MapFabProps = {}) => {
               style={styles.subFabButton}
               onPress={handleOpenLayers}
               accessibilityRole="button"
-              accessibilityLabel="Abrir configurações e camadas do mapa"
+              accessibilityLabel={t("Abrir configurações e camadas do mapa")}
             >
               <Ionicons name="layers" size={18} color={colors.textPrimary} />
               {activeLayerCount > 0 ? (
@@ -123,7 +135,14 @@ export const MapFab = ({ onOpenLayers, onCreateRoute }: MapFabProps = {}) => {
               },
             ]}
           >
-            <Ionicons name="locate" size={18} color={colors.textPrimary} />
+            <Pressable
+              style={styles.subFabButton}
+              onPress={handleLocate}
+              accessibilityRole="button"
+              accessibilityLabel={t("Centralizar o mapa na minha localização")}
+            >
+              <Ionicons name="locate" size={18} color={colors.textPrimary} />
+            </Pressable>
           </Animated.View>
 
           <Animated.View
@@ -139,8 +158,8 @@ export const MapFab = ({ onOpenLayers, onCreateRoute }: MapFabProps = {}) => {
               style={styles.subFabButton}
               onPress={handleCreateRoute}
               accessibilityRole="button"
-              accessibilityLabel="Criar rota"
-              accessibilityHint="Inicia o desenho de uma nova rota no mapa"
+              accessibilityLabel={t("Criar rota")}
+              accessibilityHint={t("Inicia o desenho de uma nova rota no mapa")}
             >
               <FontAwesome5 name="pencil-alt" size={18} color={colors.textPrimary} />
             </Pressable>

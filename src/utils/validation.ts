@@ -91,11 +91,11 @@ export const validateRegisterForm = (values: RegisterFormValues): AuthFormErrors
 
 export const validateLoginForm = (values: LoginFormValues): AuthFormErrors => {
   const errors: AuthFormErrors = {};
-  const email = values.email.trim();
+  const identifier = values.email.trim();
 
-  if (!email) {
-    errors.email = 'Informe seu e-mail.';
-  } else if (!isValidEmail(email)) {
+  if (!identifier) {
+    errors.email = 'Informe seu e-mail ou nome de usuário.';
+  } else if (identifier.includes('@') && !isValidEmail(identifier)) {
     errors.email = 'Informe um e-mail válido.';
   }
 

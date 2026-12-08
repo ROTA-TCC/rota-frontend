@@ -6,8 +6,11 @@ import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
 import { PickerModal } from '@/components/PickerModal';
 import { useProfileSetup } from '@/providers/ProfileSetupProvider';
+import { T } from '@/i18n/T';
+import { useT } from '@/providers/I18nProvider';
 
 export default function ProfileInfoScreen() {
+  const t = useT();
   const router = useRouter();
   const accentColor = Colors.dark.tint;
   const { updateProfileData } = useProfileSetup();
@@ -48,30 +51,30 @@ export default function ProfileInfoScreen() {
             <View style={styles.step} />
           </View>
 
-          <ThemedText style={[styles.subtitle, { color: accentColor }]}>Informações pessoais</ThemedText>
-          <ThemedText type="title" style={styles.title}>Informações do perfil</ThemedText>
+          <ThemedText style={[styles.subtitle, { color: accentColor }]}><T k="Informações pessoais" /></ThemedText>
+          <ThemedText type="title" style={styles.title}><T k="Informações do perfil" /></ThemedText>
           <ThemedText style={styles.description}>
-            As informações do seu perfil desempenham um papel fundamental na personalização do acompanhamento de determinadas métricas.
+            <T k="As informações do seu perfil desempenham um papel fundamental na personalização do acompanhamento de determinadas métricas." />
           </ThemedText>
         </View>
 
         <View style={styles.formContainer}>
           <TouchableOpacity style={styles.inputPill} onPress={() => setActivePicker('weight')}>
-            <ThemedText style={styles.inputLabel}>Peso</ThemedText>
+            <ThemedText style={styles.inputLabel}><T k="Peso" /></ThemedText>
             <View style={[styles.inputValue, { backgroundColor: '#222222' }]}>
               <ThemedText style={{ color: accentColor }}>{weight}</ThemedText>
             </View>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.inputPill} onPress={() => setActivePicker('height')}>
-            <ThemedText style={styles.inputLabel}>Altura</ThemedText>
+            <ThemedText style={styles.inputLabel}><T k="Altura" /></ThemedText>
             <View style={[styles.inputValue, { backgroundColor: '#222222' }]}>
               <ThemedText style={{ color: accentColor }}>{height}</ThemedText>
             </View>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.inputPill} onPress={() => setActivePicker('age')}>
-            <ThemedText style={styles.inputLabel}>Idade</ThemedText>
+            <ThemedText style={styles.inputLabel}><T k="Idade" /></ThemedText>
             <View style={[styles.inputValue, { backgroundColor: '#222222' }]}>
               <ThemedText style={{ color: accentColor }}>{age}</ThemedText>
             </View>
@@ -84,7 +87,7 @@ export default function ProfileInfoScreen() {
             onPress={handleNext}
             activeOpacity={0.85}
           >
-            <ThemedText style={styles.btnNextText}>Próximo</ThemedText>
+            <ThemedText style={styles.btnNextText}><T k="Próximo" /></ThemedText>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -92,14 +95,14 @@ export default function ProfileInfoScreen() {
             onPress={() => router.push('/set-goals')}
             activeOpacity={0.7}
           >
-            <ThemedText style={[styles.btnSkipText, { color: accentColor }]}>Pular</ThemedText>
+            <ThemedText style={[styles.btnSkipText, { color: accentColor }]}><T k="Pular" /></ThemedText>
           </TouchableOpacity>
         </View>
 
         <PickerModal
           isVisible={activePicker === 'weight'}
           onClose={() => setActivePicker(null)}
-          title="Peso"
+          title={t("Peso")}
           min={40}
           max={150}
           step={0.1}
@@ -115,7 +118,7 @@ export default function ProfileInfoScreen() {
         <PickerModal
           isVisible={activePicker === 'height'}
           onClose={() => setActivePicker(null)}
-          title="Altura"
+          title={t("Altura")}
           min={140}
           max={220}
           step={1}
@@ -131,7 +134,7 @@ export default function ProfileInfoScreen() {
         <PickerModal
           isVisible={activePicker === 'age'}
           onClose={() => setActivePicker(null)}
-          title="Idade"
+          title={t("Idade")}
           min={15}
           max={90}
           step={1}

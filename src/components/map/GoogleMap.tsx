@@ -22,10 +22,10 @@ import {
 import { useMapSettings } from '@/providers/MapSettingsProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { haversineMeters } from '@/utils/routeDrawing';
+import { poiCategoryIcon } from '@/utils/poi';
 import {
   buildCycleways,
   buildHeatmapPoints,
-  buildPois,
   buildTerrainCells,
   getViewWidthKm,
 } from '@/utils/mapOverlays';
@@ -36,6 +36,8 @@ interface GoogleMapProps {
   style?: any;
   route?: [number, number][];
   pois?: { latitude: number; longitude: number; title?: string; category?: string }[];
+  /** Chamado ao tocar em um marcador de ponto de interesse. */
+  onPoiPress?: (poiIndex: number) => void;
   showMarker?: boolean;
   routeColor?: string;
   fitToRoute?: boolean;
@@ -48,6 +50,8 @@ interface GoogleMapProps {
   plannedRoute?: [number, number][];
   plannedRouteVariant?: 'active' | 'reference';
   showPlannedEndpoints?: boolean;
+  /** Mostra marcadores de início/fim no traçado `route`. */
+  showRouteEndpoints?: boolean;
   drawingEnabled?: boolean;
   onDrawPoint?: (point: [number, number]) => void;
   /** Impede o mapa de reposicionar a câmera automaticamente. */
@@ -56,6 +60,8 @@ interface GoogleMapProps {
   fitTop?: number;
   fitBottom?: number;
   fitKey?: string | number;
+  /** Muda para forçar a câmera a voltar para `center` (ex.: botão de localização). */
+  recenterKey?: number;
   [key: string]: any;
 }
 
@@ -107,6 +113,7 @@ export function GoogleMap({
   style,
   route,
   pois,
+  onPoiPress,
   showMarker = false,
   routeColor = '#ff4500',
   fitToRoute = false,
@@ -117,6 +124,7 @@ export function GoogleMap({
   plannedRoute,
   plannedRouteVariant = 'active',
   showPlannedEndpoints = true,
+  showRouteEndpoints = false,
   drawingEnabled = false,
   onDrawPoint,
   freezeCamera = false,
@@ -124,6 +132,7 @@ export function GoogleMap({
   fitTop,
   fitBottom,
   fitKey,
+  recenterKey,
   ...rest
 }: GoogleMapProps) {
   const { isDark } = useTheme();
@@ -149,6 +158,7 @@ export function GoogleMap({
     point: [number, number];
     at: number;
   } | null>(null);
+  const lastRecenterKeyRef = useRef<number | undefined>(recenterKey);
 
   useEffect(() => {
     if (!drawingEnabled) {
@@ -205,8 +215,10 @@ export function GoogleMap({
     ? MAP_STYLE_TO_MAP_TYPE[settings.mapStyle]
     : mapType ?? 'standard';
   const activeHeatmap = useGlobalMapSettings ? settings.heatmap : null;
-  const showPois =
-    useGlobalMapSettings && settings.layers.includes('pois');
+  const visiblePois =
+    useGlobalMapSettings && !settings.layers.includes('pois')
+      ? []
+      : pois ?? [];
   const showCycleways =
     useGlobalMapSettings && settings.layers.includes('cycleways');
   const activeTerrain = useGlobalMapSettings ? settings.terrain : null;
@@ -225,11 +237,6 @@ export function GoogleMap({
       personalRoute
     );
   }, [activeHeatmap, overlayAnchor, personalRoute, zoom]);
-
-  const generatedPois = useMemo(
-    () => (showPois ? buildPois(overlayAnchor, zoom) : []),
-    [overlayAnchor, showPois, zoom]
-  );
 
   const cycleways = useMemo(
     () => (showCycleways ? buildCycleways(overlayAnchor, zoom) : []),
@@ -360,6 +367,20 @@ export function GoogleMap({
     plannedRoute,
   ]);
 
+  // Recentralização sob demanda (botão "minha localização"): acontece mesmo
+  // quando a câmera está presa a uma rota em exibição ou em modo de desenho.
+  useEffect(() => {
+    if (!isLayoutReady || recenterKey === undefined) return;
+    if (lastRecenterKeyRef.current === recenterKey) return;
+    lastRecenterKeyRef.current = recenterKey;
+
+    mapRef.current?.animateToRegion(
+      buildRegion([latitude, longitude], zoom, layoutRef.current),
+      500
+    );
+    hasPositionedRef.current = true;
+  }, [isLayoutReady, latitude, longitude, recenterKey, zoom]);
+
   return (
     <View style={[styles.container, style]}>
       <MapView
@@ -444,6 +465,25 @@ export function GoogleMap({
             lineJoin="round"
             zIndex={4}
           />
+        )}
+
+        {showRouteEndpoints && route && route.length > 1 && (
+          <>
+            <Marker
+              coordinate={{ latitude: route[0][0], longitude: route[0][1] }}
+              anchor={{ x: 0.5, y: 0.5 }}
+              zIndex={6}
+            >
+              <View style={[styles.routeEndpoint, styles.routeEndpointStart]} />
+            </Marker>
+            <Marker
+              coordinate={{ latitude: route[route.length - 1][0], longitude: route[route.length - 1][1] }}
+              anchor={{ x: 0.5, y: 0.5 }}
+              zIndex={6}
+            >
+              <View style={[styles.routeEndpoint, styles.routeEndpointEnd]} />
+            </Marker>
+          </>
         )}
 
         {draftCoordinates.length > 0 && (
@@ -567,32 +607,24 @@ export function GoogleMap({
           </>
         )}
 
-        {generatedPois.map((poi) => (
-          <Marker
-            key={poi.id}
-            coordinate={{
-              latitude: poi.latitude,
-              longitude: poi.longitude,
-            }}
-            anchor={{ x: 0.5, y: 0.5 }}
-            title={poi.title}
-            description={poi.category}
-            zIndex={5}
-          >
-            <View style={styles.poiMarker}>
-              <Ionicons name={poi.icon} size={12} color="#FFFFFF" />
-            </View>
-          </Marker>
-        ))}
-
-        {pois?.map((poi, index) => (
+        {visiblePois.map((poi, index) => (
           <Marker
             key={`poi-${index}-${poi.latitude}-${poi.longitude}`}
             coordinate={{ latitude: poi.latitude, longitude: poi.longitude }}
+            anchor={{ x: 0.5, y: 0.5 }}
             title={poi.title}
             description={poi.category}
+            onPress={() => onPoiPress?.(index)}
             zIndex={6}
-          />
+          >
+            <View style={styles.poiMarker}>
+              <Ionicons
+                name={poiCategoryIcon(poi.category)}
+                size={13}
+                color="#FFFFFF"
+              />
+            </View>
+          </Marker>
         ))}
       </MapView>
     </View>
@@ -686,6 +718,9 @@ const createStyles = (isDark: boolean) =>
       shadowRadius: 6,
       elevation: 6,
     },
+    routeEndpoint: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: '#ffffff' },
+    routeEndpointStart: { backgroundColor: '#22c55e' },
+    routeEndpointEnd: { backgroundColor: '#ef4444' },
     poiMarker: {
       width: 26,
       height: 26,
