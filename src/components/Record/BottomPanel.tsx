@@ -190,7 +190,7 @@ export default function BottomPanel({
                 accessibilityRole="button"
                 accessibilityLabel={t("Pausar corrida")}
               >
-                <Ionicons name="pause" size={20} color="white" />
+                <Ionicons name="pause" size={20} color="#000" />
                 <Text style={styles.btnTextWhite}><T k="Pausar" /></Text>
               </TouchableOpacity>
             ) : (
@@ -201,7 +201,7 @@ export default function BottomPanel({
                   accessibilityRole="button"
                   accessibilityLabel={t("Retomar corrida")}
                 >
-                  <Ionicons name="play" size={20} color="white" />
+                  <Ionicons name="play" size={20} color="#000" />
                   <Text style={styles.btnTextWhite}><T k="Retomar" /></Text>
                 </TouchableOpacity>
 
@@ -273,7 +273,7 @@ const createStyles = (palette: {
       alignItems: 'center',
     },
     statsHeaderPaused: {
-      backgroundColor: '#ffc107',
+      backgroundColor: '#FE9900',
     },
     headerText: {
       color: palette.text,
@@ -373,7 +373,7 @@ const createStyles = (palette: {
       gap: 8,
     },
     btnPause: {
-      backgroundColor: '#ff4500',
+      backgroundColor: '#FE9900',
       width: '100%',
     },
     pausedActionsContainer: {
@@ -383,7 +383,7 @@ const createStyles = (palette: {
       height: '100%',
     },
     btnResume: {
-      backgroundColor: '#ff4500',
+      backgroundColor: '#FE9900',
       width: '48%',
     },
     btnFinish: {
@@ -391,7 +391,7 @@ const createStyles = (palette: {
       width: '48%',
     },
     btnTextWhite: {
-      color: '#ffffff',
+      color: '#000000',
       fontSize: 15,
       fontWeight: '700',
     },

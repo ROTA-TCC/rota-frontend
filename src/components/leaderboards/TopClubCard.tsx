@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View, Text, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
+import { BrandColors } from '@/constants/palette';
 import { useLeaderboardsColors, type LeaderboardsPalette } from '@/constants/leaderboardsTheme';
 import { resolveMediaUrl } from '@/utils/mediaUrl';
 import { T } from '@/i18n/T';
@@ -25,7 +26,7 @@ const ClubAvatar = ({ uri, styles }: { uri?: string | null; styles: any }) => {
   if (!resolved || failed) {
     return (
       <View style={styles.clubIcon}>
-        <FontAwesome5 name="users" size={20} color="#FF7B31" />
+        <FontAwesome5 name="users" size={20} color={BrandColors.orange} />
       </View>
     );
   }

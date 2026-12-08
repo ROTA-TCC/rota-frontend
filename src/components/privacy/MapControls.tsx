@@ -3,7 +3,7 @@ import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { T } from '@/i18n/T';
 
-const ORANGE = '#FF8C00';
+const ORANGE = '#FE9900';
 
 interface MapControlsProps {
   distanceText: string;

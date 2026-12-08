@@ -12,6 +12,7 @@ import {
 } from '@/services/gpsAccuracySetting';
 import { readAudioFrequency, type AudioFrequencyValue } from '@/services/audioFrequencySetting';
 import { haptic, playAppSound, speak } from '@/services/feedback';
+import { PRIVACY_SETTING_DEFAULTS, PRIVACY_SETTING_KEYS } from '@/services/privacySettings';
 
 /** Velocidade (m/s) abaixo da qual a pausa automática considera parada. */
 const AUTO_PAUSE_SPEED_THRESHOLD_MPS = 0.5;
@@ -111,6 +112,12 @@ export const useRunTracker = () => {
   const isPausedComputed = isPaused;
 
   const startRecording = useCallback(async () => {
+    const locationAllowed = await readBoolSetting(
+      PRIVACY_SETTING_KEYS.location,
+      PRIVACY_SETTING_DEFAULTS[PRIVACY_SETTING_KEYS.location],
+    );
+    if (!locationAllowed) return;
+
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') return;
 

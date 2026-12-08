@@ -8,6 +8,7 @@ import {
   Easing,
   createAnimatedComponent,
 } from 'react-native-reanimated';
+import { BrandColors } from '@/constants/palette';
 import { useT } from '@/providers/I18nProvider';
 
 const AnimatedPath = createAnimatedComponent(Path);
@@ -58,7 +59,7 @@ const ARC_CENTER_Y = 227.8 - Math.sqrt(ARC_RADIUS ** 2 - 77.8 ** 2);
 const ARC_START_ANGLE = Math.atan2(227.8 - ARC_CENTER_Y, 82.2 - ARC_CENTER_X);
 const ARC_SWEEP = Math.PI * 1.5;
 const ARC_SEGMENT_COUNT = 48;
-const DEFAULT_ACCENT = '#FF8C00';
+const DEFAULT_ACCENT = BrandColors.orange;
 
 const LEFT_DOTS: readonly Dot[] = [
   { cx: 63.0, cy: 201.8 },
@@ -79,8 +80,23 @@ const RIGHT_DOTS: readonly Dot[] = [
   { cx: 259.1, cy: 196.8 },
 ];
 
-const LEFT_ACTIVE_COLORS = ['#6A3815', '#864312', '#A24F0F', '#BE5A0C', '#DA6509', '#F07105', '#FF7E01'];
-const RIGHT_ACTIVE_COLORS = ['#FF8200', '#FF8400', '#FF8600', '#FF8800', '#FF8A00', DEFAULT_ACCENT];
+const LEFT_ACTIVE_COLORS = [
+  BrandColors.orange,
+  BrandColors.blue,
+  BrandColors.green,
+  BrandColors.orange,
+  BrandColors.blue,
+  BrandColors.green,
+  BrandColors.orange,
+];
+const RIGHT_ACTIVE_COLORS = [
+  BrandColors.orange,
+  BrandColors.blue,
+  BrandColors.green,
+  BrandColors.orange,
+  BrandColors.blue,
+  BrandColors.green,
+];
 const INACTIVE_DOT_COLOR = '#555555';
 
 const PROGRESS_MAP: Record<GoalLevel, number> = {
@@ -99,17 +115,17 @@ function getArcStops(level: GoalLevel, accentColor: string): readonly ColorStop[
     case 'intermediate':
       return [
         [0, INACTIVE_DOT_COLOR],
-        [0.1, '#7A3A10'],
-        [0.3, '#C25600'],
+        [0.1, BrandColors.blue],
+        [0.3, accentColor],
         [0.5, accentColor],
         [1, accentColor],
       ];
     case 'advanced':
       return [
         [0, INACTIVE_DOT_COLOR],
-        [0.08, '#7A3A10'],
-        [0.35, '#A84200'],
-        [0.7, '#D66200'],
+        [0.08, BrandColors.blue],
+        [0.35, BrandColors.green],
+        [0.7, accentColor],
         [1, accentColor],
       ];
   }

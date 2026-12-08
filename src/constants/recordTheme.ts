@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface RecordPalette {
   background: string;
@@ -25,10 +26,10 @@ export const RecordDarkColors: RecordPalette = {
   background: '#0A0A0C',
   card: '#16161A',
   cardPressed: '#1E1E24',
-  accent: '#FE9900',
-  accentPressed: '#E0850D',
+  accent: BrandColors.orange,
+  accentPressed: BrandColors.blue,
   accentSoft: 'rgba(254, 153, 0, 0.12)',
-  blue: '#3D79FF',
+  blue: BrandColors.blue,
   textPrimary: '#FFFFFF',
   textSecondary: '#A1A1AA',
   textMuted: '#52525B',
@@ -46,10 +47,10 @@ export const RecordLightColors: RecordPalette = {
   background: '#F5F5F7',
   card: '#FFFFFF',
   cardPressed: '#F0F0F2',
-  accent: '#FE9900',
-  accentPressed: '#E0850D',
+  accent: BrandColors.orange,
+  accentPressed: BrandColors.blue,
   accentSoft: 'rgba(254, 153, 0, 0.14)',
-  blue: '#3D79FF',
+  blue: BrandColors.blue,
   textPrimary: '#111113',
   textSecondary: '#6B7280',
   textMuted: '#9CA3AF',

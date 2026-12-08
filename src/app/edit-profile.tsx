@@ -19,10 +19,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 import { useSettingsColors, type SettingsPalette } from '@/constants/settingsTheme';
-import { getMe, updateProfile, deleteAccount, uploadAvatar, resolveAvatarUrl } from '@/services/api/profileService';
+import { getMe, updateProfile, uploadAvatar, resolveAvatarUrl } from '@/services/api/profileService';
 import { ApiError } from '@/services/api/interceptors';
 import * as ImagePicker from 'expo-image-picker';
 import { SettingsTopBar } from '@/components/settings/SettingsTopBar';
@@ -155,7 +154,6 @@ function FormField({
 export default function EditProfileScreen() {
   const t = useT();
   const router = useRouter();
-  const { logout } = useAuth();
   const { isDark } = useTheme();
   const colors = useSettingsColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -293,25 +291,7 @@ export default function EditProfileScreen() {
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(
-      'Excluir conta',
-      'Esta ação é permanente e não pode ser desfeita. Deseja continuar?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir conta',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteAccount();
-            } catch {
-              // ignore
-            }
-            void logout();
-          },
-        },
-      ]
-    );
+    router.push('/solicitar-exclusao-de-dados');
   };
 
   return (

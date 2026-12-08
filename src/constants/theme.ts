@@ -1,7 +1,9 @@
 import { Platform } from 'react-native';
 
-const tintColorLight = '#ff9a00';
-const tintColorDark = '#ff9a00';
+import { BrandColors } from './palette';
+
+const tintColorLight = BrandColors.orange;
+const tintColorDark = BrandColors.orange;
 
 export const Colors = {
   light: {

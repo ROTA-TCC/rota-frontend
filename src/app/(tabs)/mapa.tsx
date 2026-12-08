@@ -9,10 +9,13 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { BrandColors } from '@/constants/palette';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { GoogleMap } from '@/components/map/GoogleMap';
+import { getSetting } from '@/services/api/settingsService';
+import { PRIVACY_SETTING_DEFAULTS, PRIVACY_SETTING_KEYS } from '@/services/privacySettings';
 import { MapSearchBar } from '@/components/map/MapSearchBar';
 import {
   MapFilterCarousel,
@@ -128,6 +131,26 @@ export default function MapaScreen() {
       accuracy?: Location.Accuracy;
     }): Promise<[number, number] | null> => {
       try {
+        let locationAllowed: boolean = PRIVACY_SETTING_DEFAULTS[PRIVACY_SETTING_KEYS.location];
+        try {
+          const remote = await getSetting(PRIVACY_SETTING_KEYS.location);
+          if (remote.found && typeof remote.value === 'boolean') {
+            locationAllowed = remote.value;
+          }
+        } catch {
+          // Offline mantém o comportamento padrão.
+        }
+
+        if (!locationAllowed) {
+          if (!options?.silent) {
+            Alert.alert(
+              'Localização desativada',
+              'Ative “Dados de localização” em Configurações → Privacidade para usar sua posição.'
+            );
+          }
+          return null;
+        }
+
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
           if (!options?.silent) {
@@ -522,7 +545,7 @@ export default function MapaScreen() {
                     <Ionicons
                       name="funnel-outline"
                       size={14}
-                      color="#E34F1E"
+                      color={BrandColors.orange}
                     />
                     <Text style={styles.emptyFilterText} numberOfLines={2}>
                       <T k="Nenhuma rota com os filtros atuais." />
@@ -548,7 +571,7 @@ export default function MapaScreen() {
                   <Ionicons
                     name="alert-circle-outline"
                     size={13}
-                    color="#FFB020"
+                    color={BrandColors.orange}
                   />
                   <Text style={styles.infoText} numberOfLines={2}>
                     {poiRoute.error ?? nearbyPois.error}
@@ -662,15 +685,15 @@ const createStyles = (isDark: boolean) =>
       paddingHorizontal: 10,
       paddingVertical: 7,
       borderRadius: 10,
-      backgroundColor: 'rgba(255, 176, 32, 0.12)',
+      backgroundColor: 'rgba(254, 153, 0, 0.12)',
     },
     infoText: {
       flex: 1,
-      color: '#FFD699',
+      color: BrandColors.orange,
       fontSize: 11,
       fontWeight: '600',
     },
-    infoAction: { color: '#FFB020', fontSize: 11, fontWeight: '800' },
+    infoAction: { color: BrandColors.orange, fontSize: 11, fontWeight: '800' },
     emptyFilterRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -692,7 +715,7 @@ const createStyles = (isDark: boolean) =>
       fontWeight: '600',
     },
     emptyFilterAction: {
-      color: '#E34F1E',
+      color: BrandColors.orange,
       fontSize: 12,
       fontWeight: '800',
     },

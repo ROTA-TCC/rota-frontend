@@ -3,6 +3,7 @@ import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from '@/constants/palette';
 
 export default function TabLayout() {
   const { isDark } = useTheme();
@@ -19,7 +20,7 @@ export default function TabLayout() {
             borderTopColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)',
           },
         ],
-        tabBarActiveTintColor: '#E34F1E',
+        tabBarActiveTintColor: BrandColors.orange,
         tabBarInactiveTintColor: isDark ? '#999999' : '#8E8E93',
         tabBarShowLabel: true,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
@@ -47,7 +48,7 @@ export default function TabLayout() {
           tabBarButtonTestID: 'record-tab',
           tabBarIcon: () => (
             <View style={styles.recordButton}>
-              <Ionicons name="add" size={28} color="#FFFFFF" />
+              <Ionicons name="add" size={28} color={BrandColors.accentText} />
             </View>
           ),
         }}
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   recordButton: {
-    backgroundColor: '#E34F1E',
+    backgroundColor: BrandColors.orange,
     width: 48,
     height: 48,
     borderRadius: 24,

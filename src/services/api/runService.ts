@@ -6,6 +6,7 @@ const unwrap = (body: any) => body?.data ?? body ?? {};
 
 export const createRun = async (data: CreateRunDto & Partial<RunPayload>): Promise<{ id: string } | null> => {
   const payload: Record<string, unknown> = {
+    type: data.type ?? 'RUN',
     start_time: data.startTime,
     end_time: data.endTime,
     duration_seconds: data.durationSeconds,

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { BrandColors } from '@/constants/palette';
 import { useMapColors, type MapPalette } from '@/constants/mapTheme';
 import { formatRouteDistance, formatRouteDuration } from '@/utils/routeDrawing';
 import { poiCategoryIcon } from '@/utils/poi';
@@ -76,7 +77,7 @@ function CardPhoto({
         <Ionicons
           name={category ? poiCategoryIcon(category) : 'git-network-outline'}
           size={26}
-          color="#FFFFFF"
+          color={BrandColors.accentText}
         />
       </View>
     );
@@ -123,7 +124,7 @@ export const MapRouteCarousel = ({
         return (
           <TouchableOpacity
             key={route.id ?? i}
-            style={[styles.routeCard, active && { borderColor: '#FF8C00' }]}
+            style={[styles.routeCard, active && { borderColor: BrandColors.orange }]}
             activeOpacity={0.9}
             onPress={() => onPressRoute?.(route)}
             accessibilityRole="button"
@@ -140,7 +141,7 @@ export const MapRouteCarousel = ({
               <View style={styles.routeNameRow}>
                 <Text style={styles.routeName} numberOfLines={1}>{route.name}</Text>
                 {route.loading ? (
-                  <ActivityIndicator size="small" color="#FF8C00" />
+                  <ActivityIndicator size="small" color={BrandColors.orange} />
                 ) : (
                   <Ionicons
                     name={route.poi ? 'navigate-outline' : route.saved ? 'bookmark' : 'bookmark-outline'}
@@ -167,7 +168,7 @@ export const MapRouteCarousel = ({
                 <Ionicons
                   name={isNearbyPhoto ? 'image-outline' : 'flame'}
                   size={14}
-                  color="#FF8C00"
+                  color={BrandColors.orange}
                 />
                 <Text style={styles.specialTagText}>
                   {isNearbyPhoto
@@ -188,10 +189,10 @@ const createStyles = (colors: MapPalette) =>
     carousel: { marginTop: 16, marginBottom: 16 },
     carouselContent: { paddingHorizontal: 16, gap: 12 },
     routeCard: { width: 320, backgroundColor: colors.surface, borderRadius: 16, flexDirection: 'row', overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
-    routeImage: { width: 105, backgroundColor: '#E34F1E' },
+    routeImage: { width: 105, backgroundColor: BrandColors.orange },
     routeImagePlaceholder: {
       width: 105,
-      backgroundColor: '#E34F1E',
+      backgroundColor: BrandColors.orange,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -199,13 +200,13 @@ const createStyles = (colors: MapPalette) =>
     routeNameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     routeName: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', flex: 1, marginRight: 8 },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    badgeComfort: { backgroundColor: 'rgba(255, 140, 0, 0.15)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: '#FF8C00' },
-    badgeComfortText: { color: '#FF8C00', fontSize: 10.5, fontWeight: '800' },
+    badgeComfort: { backgroundColor: 'rgba(254, 153, 0, 0.15)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: BrandColors.orange },
+    badgeComfortText: { color: BrandColors.orange, fontSize: 10.5, fontWeight: '800' },
     routeStats: { color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
     locationInfo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     locationText: { color: colors.textPrimary, fontSize: 13, fontWeight: '600', flexShrink: 1 },
     specialTag: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-    specialTagText: { color: '#FF8C00', fontSize: 13, fontWeight: '700' },
+    specialTagText: { color: BrandColors.orange, fontSize: 13, fontWeight: '700' },
   });
 
 export default MapRouteCarousel;

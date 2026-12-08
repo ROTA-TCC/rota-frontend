@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface ActiveRunPalette {
   background: string;
@@ -23,8 +24,8 @@ export const ActiveRunDarkColors: ActiveRunPalette = {
   divider: 'rgba(255, 255, 255, 0.15)',
   textPrimary: '#FFFFFF',
   textSecondary: '#8E8E93',
-  accent: '#E34F1E',
-  accentText: '#FFFFFF',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
   mapControlBackground: 'rgba(0, 0, 0, 0.65)',
   mapControlIcon: '#FFFFFF',
   shadow: '#000000',
@@ -38,8 +39,8 @@ export const ActiveRunLightColors: ActiveRunPalette = {
   divider: 'rgba(0, 0, 0, 0.14)',
   textPrimary: '#111113',
   textSecondary: '#6B7280',
-  accent: '#E34F1E',
-  accentText: '#FFFFFF',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
   mapControlBackground: 'rgba(0, 0, 0, 0.65)',
   mapControlIcon: '#FFFFFF',
   shadow: '#000000',

@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface ProfilePalette {
   background: string;
@@ -21,11 +22,11 @@ export const ProfileDarkColors: ProfilePalette = {
   border: 'rgba(255, 255, 255, 0.05)',
   textPrimary: '#FFFFFF',
   textSecondary: '#8E8E93',
-  accent: '#D2FF1F',
-  accentSoft: 'rgba(210, 255, 31, 0.10)',
-  accentText: '#000000',
-  achievement: '#04FC5C',
-  flame: '#FF9D00',
+  accent: BrandColors.orange,
+  accentSoft: 'rgba(254, 153, 0, 0.12)',
+  accentText: BrandColors.accentText,
+  achievement: BrandColors.green,
+  flame: BrandColors.orange,
 };
 
 export const ProfileLightColors: ProfilePalette = {
@@ -35,11 +36,11 @@ export const ProfileLightColors: ProfilePalette = {
   border: 'rgba(0, 0, 0, 0.06)',
   textPrimary: '#111113',
   textSecondary: '#6B7280',
-  accent: '#A3D900',
-  accentSoft: 'rgba(163, 217, 0, 0.14)',
-  accentText: '#000000',
-  achievement: '#04C95B',
-  flame: '#FF9D00',
+  accent: BrandColors.orange,
+  accentSoft: 'rgba(254, 153, 0, 0.14)',
+  accentText: BrandColors.accentText,
+  achievement: BrandColors.green,
+  flame: BrandColors.orange,
 };
 
 export const useProfileColors = (): ProfilePalette => {

@@ -32,7 +32,12 @@ export default function LeaderboardsScreen() {
     (async () => {
       try {
         const [ranking, me, clubs] = await Promise.all([
-          getRanking({ limit: 10, offset: 0, compare: 'week' }),
+          getRanking({
+            period: 'month',
+            limit: 10,
+            offset: 0,
+            compare: 'week',
+          }),
           getRankingMe(),
           listClubs(5, 0),
         ]);

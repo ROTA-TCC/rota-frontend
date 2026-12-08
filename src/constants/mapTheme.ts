@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface MapPalette {
   background: string;
@@ -34,10 +35,10 @@ export const MapDarkColors: MapPalette = {
   textPrimary: '#FFFFFF',
   textSecondary: '#A0A0A0',
   textMuted: '#656C78',
-  accent: '#E34F1E',
-  accentSoft: 'rgba(227, 79, 30, 0.12)',
-  accentText: '#FFFFFF',
-  accentBorder: 'rgba(252, 76, 2, 0.35)',
+  accent: BrandColors.orange,
+  accentSoft: 'rgba(254, 153, 0, 0.12)',
+  accentText: BrandColors.accentText,
+  accentBorder: 'rgba(254, 153, 0, 0.35)',
   overlay: 'rgba(0, 0, 0, 0.5)',
   shadow: '#000000',
   badgeBackground: '#FFFFFF',
@@ -46,10 +47,10 @@ export const MapDarkColors: MapPalette = {
   sheetBottom: '#14161A',
   cardSurface: '#1D2026',
   divider: 'rgba(255, 255, 255, 0.06)',
-  success: '#4ADE80',
-  successSoft: 'rgba(74, 222, 128, 0.12)',
-  warning: '#FFB020',
-  warningSoft: 'rgba(255, 176, 32, 0.12)',
+  success: BrandColors.green,
+  successSoft: 'rgba(50, 224, 132, 0.12)',
+  warning: '#FE9900',
+  warningSoft: 'rgba(254, 153, 0, 0.12)',
 };
 
 export const MapLightColors: MapPalette = {
@@ -60,10 +61,10 @@ export const MapLightColors: MapPalette = {
   textPrimary: '#111113',
   textSecondary: '#6B7280',
   textMuted: '#8A909C',
-  accent: '#E34F1E',
-  accentSoft: 'rgba(227, 79, 30, 0.12)',
-  accentText: '#FFFFFF',
-  accentBorder: 'rgba(227, 79, 30, 0.32)',
+  accent: BrandColors.orange,
+  accentSoft: 'rgba(254, 153, 0, 0.12)',
+  accentText: BrandColors.accentText,
+  accentBorder: 'rgba(254, 153, 0, 0.32)',
   overlay: 'rgba(0, 0, 0, 0.35)',
   shadow: '#000000',
   badgeBackground: '#111113',
@@ -72,8 +73,8 @@ export const MapLightColors: MapPalette = {
   sheetBottom: '#F7F7FA',
   cardSurface: '#EDEEF2',
   divider: 'rgba(0, 0, 0, 0.06)',
-  success: '#16A34A',
-  successSoft: 'rgba(22, 163, 74, 0.12)',
+  success: BrandColors.green,
+  successSoft: 'rgba(50, 224, 132, 0.12)',
   warning: '#B45309',
   warningSoft: 'rgba(180, 83, 9, 0.1)',
 };

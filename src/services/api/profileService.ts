@@ -46,8 +46,10 @@ export const updateProfile = async (data: UpdateProfileDto): Promise<void> => {
   await api.patch('/profile', data);
 };
 
-export const deleteAccount = async (): Promise<void> => {
-  await api.delete('/profile');
+export const deleteAccount = async (): Promise<boolean> => {
+  const response = await api.delete('/profile');
+  const body = unwrap(response.data);
+  return Boolean((body as { deleted?: unknown }).deleted);
 };
 
 export const uploadAvatar = async (fileUri: string): Promise<{ avatarUrl: string }> => {

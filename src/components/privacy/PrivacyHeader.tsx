@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View, Text } from 'react-native';
 import { T } from '@/i18n/T';
 
-const ORANGE = '#FF8C00';
+const ORANGE = '#FE9900';
 
 export function PrivacyHeader() {
   return (

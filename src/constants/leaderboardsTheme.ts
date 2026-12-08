@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface LeaderboardsPalette {
   background: string;
@@ -28,12 +29,12 @@ export const LeaderboardsDarkColors: LeaderboardsPalette = {
   border: '#2A2A2E',
   textPrimary: '#FFFFFF',
   textSecondary: '#8E8E93',
-  accent: '#9ED872',
-  accentText: '#000000',
-  accentBorder: 'rgba(158, 216, 114, 0.3)',
-  positive: '#9ED872',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
+  accentBorder: 'rgba(254, 153, 0, 0.3)',
+  positive: BrandColors.green,
   negative: '#FF453A',
-  positiveBackground: 'rgba(158, 216, 114, 0.12)',
+  positiveBackground: 'rgba(50, 224, 132, 0.12)',
   negativeBackground: 'rgba(255, 69, 58, 0.12)',
   avatarBackground: '#2A2A2E',
   rankFirst: '#F59E0B',
@@ -49,12 +50,12 @@ export const LeaderboardsLightColors: LeaderboardsPalette = {
   border: '#E5E5EA',
   textPrimary: '#111113',
   textSecondary: '#6B7280',
-  accent: '#3E9B2E',
-  accentText: '#FFFFFF',
-  accentBorder: 'rgba(62, 155, 46, 0.3)',
-  positive: '#3E9B2E',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
+  accentBorder: 'rgba(254, 153, 0, 0.3)',
+  positive: BrandColors.green,
   negative: '#E53935',
-  positiveBackground: 'rgba(62, 155, 46, 0.12)',
+  positiveBackground: 'rgba(50, 224, 132, 0.12)',
   negativeBackground: 'rgba(229, 57, 53, 0.1)',
   avatarBackground: '#E5E5EA',
   rankFirst: '#D97706',

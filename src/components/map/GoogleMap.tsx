@@ -4,11 +4,11 @@ import {
   Dimensions,
   Linking,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { BrandColors } from '@/constants/palette';
 import MapView, {
   Heatmap,
   Marker,
@@ -135,12 +135,45 @@ const regionToCyclewayBounds = (region: Region): CyclewayBounds => {
   };
 };
 
+const expandCyclewayBounds = (
+  bounds: CyclewayBounds,
+  ratio = 0.45
+): CyclewayBounds => {
+  const latitudePadding = (bounds.north - bounds.south) * ratio;
+  const longitudePadding = (bounds.east - bounds.west) * ratio;
+
+  return {
+    south: bounds.south - latitudePadding,
+    west: bounds.west - longitudePadding,
+    north: bounds.north + latitudePadding,
+    east: bounds.east + longitudePadding,
+  };
+};
+
+const cyclewayBoundsContain = (
+  outer: CyclewayBounds,
+  inner: CyclewayBounds
+): boolean =>
+  outer.south <= inner.south &&
+  outer.west <= inner.west &&
+  outer.north >= inner.north &&
+  outer.east >= inner.east;
+
+const mergeCycleways = (
+  current: Cycleway[],
+  incoming: Cycleway[]
+): Cycleway[] => {
+  const byId = new Map(current.map((cycleway) => [cycleway.id, cycleway]));
+  incoming.forEach((cycleway) => byId.set(cycleway.id, cycleway));
+  return [...byId.values()];
+};
+
 const CYCLEWAY_COLORS: Record<Cycleway['kind'], string> = {
-  cycleway: '#2E86AB',
-  designated: '#3A7D44',
-  lane: '#D9822B',
-  track: '#237A73',
-  shared: '#7A6A9E',
+  cycleway: BrandColors.blue,
+  designated: BrandColors.green,
+  lane: BrandColors.orange,
+  track: BrandColors.green,
+  shared: BrandColors.blue,
 };
 
 const CYCLEWAY_KIND_LABELS: Record<Cycleway['kind'], string> = {
@@ -160,7 +193,7 @@ export function GoogleMap({
   onPoiPress,
   onCyclewayPress,
   showMarker = false,
-  routeColor = '#ff4500',
+  routeColor = BrandColors.orange,
   fitToRoute = false,
   fitPadding = 28,
   mapType,
@@ -198,7 +231,10 @@ export function GoogleMap({
   );
   const [latitude, longitude] = center;
   const [overlayAnchor, setOverlayAnchor] = useState<[number, number]>(center);
-  const [mapRegion, setMapRegion] = useState<Region>(initialRegion);
+  const mapRegionRef = useRef<Region>(initialRegion);
+  const [cyclewayQueryRegion, setCyclewayQueryRegion] =
+    useState<Region>(initialRegion);
+  const lastCyclewayQueryBoundsRef = useRef<CyclewayBounds | null>(null);
   const overlayAnchorRef = useRef<[number, number]>(center);
   const lastDrawPointRef = useRef<{
     point: [number, number];
@@ -242,12 +278,28 @@ export function GoogleMap({
   );
 
   const callerOnRegionChangeComplete = rest.onRegionChangeComplete;
+  const showCycleways =
+    useGlobalMapSettings && settings.layers.includes('cycleways');
+
   const handleRegionChangeComplete = useCallback(
     (region: Region, details: Details) => {
-      setMapRegion(region);
+      mapRegionRef.current = region;
+
+      if (showCycleways) {
+        const currentBounds = regionToCyclewayBounds(region);
+        const loadedBounds = lastCyclewayQueryBoundsRef.current;
+
+        if (
+          !loadedBounds ||
+          !cyclewayBoundsContain(loadedBounds, currentBounds)
+        ) {
+          setCyclewayQueryRegion(region);
+        }
+      }
+
       callerOnRegionChangeComplete?.(region, details);
     },
-    [callerOnRegionChangeComplete]
+    [callerOnRegionChangeComplete, showCycleways]
   );
 
   const handleCyclewayPress = useCallback(
@@ -315,8 +367,6 @@ export function GoogleMap({
     useGlobalMapSettings && !settings.layers.includes('pois')
       ? []
       : pois ?? [];
-  const showCycleways =
-    useGlobalMapSettings && settings.layers.includes('cycleways');
   const activeTerrain = useGlobalMapSettings ? settings.terrain : null;
 
   const heatmapVisual = activeHeatmap
@@ -335,44 +385,35 @@ export function GoogleMap({
   }, [activeHeatmap, overlayAnchor, personalRoute, zoom]);
 
   const [cycleways, setCycleways] = useState<Cycleway[]>([]);
-  const [cyclewaysLoading, setCyclewaysLoading] = useState(false);
-  const [cyclewaysError, setCyclewaysError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!showCycleways) {
+      lastCyclewayQueryBoundsRef.current = null;
       setCycleways([]);
-      setCyclewaysLoading(false);
-      setCyclewaysError(null);
       return;
     }
 
     const controller = new AbortController();
     let cancelled = false;
 
-    setCycleways([]);
-    setCyclewaysError(null);
-
     const timer = setTimeout(() => {
-      setCyclewaysLoading(true);
+      const queryRegion = lastCyclewayQueryBoundsRef.current
+        ? cyclewayQueryRegion
+        : mapRegionRef.current;
+      const queryBounds = expandCyclewayBounds(
+        regionToCyclewayBounds(queryRegion)
+      );
 
-      fetchCycleways(regionToCyclewayBounds(mapRegion), {
-        signal: controller.signal,
-      })
+      lastCyclewayQueryBoundsRef.current = queryBounds;
+
+      fetchCycleways(queryBounds, { signal: controller.signal })
         .then((realCycleways) => {
           if (cancelled) return;
-          setCycleways(realCycleways);
+          setCycleways((current) => mergeCycleways(current, realCycleways));
         })
-        .catch((error: unknown) => {
+        .catch(() => {
           if (cancelled || controller.signal.aborted) return;
-          const message =
-            error instanceof Error
-              ? error.message
-              : 'Não foi possível carregar as ciclovias.';
-          setCyclewaysError(message);
-          setCycleways([]);
-        })
-        .finally(() => {
-          if (!cancelled) setCyclewaysLoading(false);
+          lastCyclewayQueryBoundsRef.current = null;
         });
     }, 350);
 
@@ -381,7 +422,7 @@ export function GoogleMap({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [mapRegion, showCycleways]);
+  }, [cyclewayQueryRegion, showCycleways]);
 
   const terrainCells = useMemo(
     () =>
@@ -632,7 +673,7 @@ export function GoogleMap({
           <>
             <Polyline
               coordinates={draftCoordinates}
-              strokeColor="rgba(227, 79, 30, 0.18)"
+              strokeColor="rgba(254, 153, 0, 0.18)"
               strokeWidth={16}
               lineCap="round"
               lineJoin="round"
@@ -648,7 +689,7 @@ export function GoogleMap({
             />
             <Polyline
               coordinates={draftCoordinates}
-              strokeColor="#FF6A2B"
+              strokeColor={BrandColors.orange}
               strokeWidth={4.5}
               lineCap="round"
               lineJoin="round"
@@ -683,8 +724,8 @@ export function GoogleMap({
               coordinates={plannedCoordinates}
               strokeColor={
                 isReferenceRoute
-                  ? 'rgba(227, 79, 30, 0.14)'
-                  : 'rgba(227, 79, 30, 0.22)'
+                  ? 'rgba(254, 153, 0, 0.14)'
+                  : 'rgba(254, 153, 0, 0.22)'
               }
               strokeWidth={isReferenceRoute ? 13 : 18}
               lineCap="round"
@@ -707,7 +748,7 @@ export function GoogleMap({
             />
             <Polyline
               coordinates={plannedCoordinates}
-              strokeColor={isReferenceRoute ? '#F97316' : '#E34F1E'}
+              strokeColor={isReferenceRoute ? BrandColors.blue : BrandColors.orange}
               strokeWidth={isReferenceRoute ? 3.5 : 5}
               lineCap="round"
               lineJoin="round"
@@ -742,7 +783,7 @@ export function GoogleMap({
                 zIndex={14}
               >
                 <View style={styles.planEnd}>
-                  <Ionicons name="flag" size={12} color="#FFFFFF" />
+                  <Ionicons name="flag" size={12} color={BrandColors.accentText} />
                 </View>
               </Marker>
             ) : null}
@@ -763,26 +804,12 @@ export function GoogleMap({
               <Ionicons
                 name={poiCategoryIcon(poi.category)}
                 size={13}
-                color="#FFFFFF"
+                color={BrandColors.accentText}
               />
             </View>
           </Marker>
         ))}
       </MapView>
-
-      {showCycleways ? (
-        <View style={styles.cyclewaysStatus} pointerEvents="none">
-          <Text style={styles.cyclewaysStatusText} numberOfLines={1}>
-            {cyclewaysLoading
-              ? 'Carregando ciclovias reais…'
-              : cyclewaysError
-                ? 'Ciclovias indisponíveis · tente novamente'
-                : cycleways.length === 0
-                  ? 'Nenhuma ciclovia nesta área'
-                  : 'Ciclovias © OpenStreetMap contributors'}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -790,28 +817,13 @@ export function GoogleMap({
 const createStyles = (isDark: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: isDark ? '#070707' : '#F5F5F7', overflow: 'hidden' },
-    cyclewaysStatus: {
-      position: 'absolute',
-      right: 10,
-      bottom: 10,
-      maxWidth: '72%',
-      paddingHorizontal: 8,
-      paddingVertical: 5,
-      borderRadius: 8,
-      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(255, 255, 255, 0.86)',
-    },
-    cyclewaysStatusText: {
-      color: isDark ? '#F5F5F7' : '#1F2937',
-      fontSize: 10,
-      fontWeight: '600',
-    },
     markerOuter: {
       width: 20,
       height: 20,
       borderRadius: 10,
       borderWidth: 2,
       borderColor: '#FFFFFF',
-      backgroundColor: '#007AFF',
+      backgroundColor: BrandColors.blue,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -819,7 +831,7 @@ const createStyles = (isDark: boolean) =>
       width: 10,
       height: 10,
       borderRadius: 5,
-      backgroundColor: '#007AFF',
+      backgroundColor: BrandColors.blue,
     },
     draftStart: {
       width: 18,
@@ -827,7 +839,7 @@ const createStyles = (isDark: boolean) =>
       borderRadius: 9,
       borderWidth: 3,
       borderColor: '#FFFFFF',
-      backgroundColor: '#E34F1E',
+      backgroundColor: BrandColors.orange,
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.32,
@@ -846,7 +858,7 @@ const createStyles = (isDark: boolean) =>
       borderRadius: 11,
       borderWidth: 3,
       borderColor: '#FFFFFF',
-      backgroundColor: '#FF6A2B',
+      backgroundColor: BrandColors.orange,
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.35,
@@ -872,7 +884,7 @@ const createStyles = (isDark: boolean) =>
       width: 12,
       height: 12,
       borderRadius: 6,
-      backgroundColor: '#E34F1E',
+      backgroundColor: BrandColors.orange,
     },
     planEnd: {
       width: 28,
@@ -880,7 +892,7 @@ const createStyles = (isDark: boolean) =>
       borderRadius: 14,
       borderWidth: 2,
       borderColor: '#FFFFFF',
-      backgroundColor: '#E34F1E',
+      backgroundColor: BrandColors.orange,
       justifyContent: 'center',
       alignItems: 'center',
       shadowColor: '#000000',
@@ -890,15 +902,15 @@ const createStyles = (isDark: boolean) =>
       elevation: 6,
     },
     routeEndpoint: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: '#ffffff' },
-    routeEndpointStart: { backgroundColor: '#22c55e' },
-    routeEndpointEnd: { backgroundColor: '#ef4444' },
+    routeEndpointStart: { backgroundColor: BrandColors.green },
+    routeEndpointEnd: { backgroundColor: BrandColors.orange },
     poiMarker: {
       width: 26,
       height: 26,
       borderRadius: 13,
       borderWidth: 2,
       borderColor: '#FFFFFF',
-      backgroundColor: '#E34F1E',
+      backgroundColor: BrandColors.orange,
       justifyContent: 'center',
       alignItems: 'center',
       shadowColor: '#000000',

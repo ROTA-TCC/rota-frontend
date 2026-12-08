@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-const ORANGE = '#FF8C00';
+const ORANGE = '#FE9900';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const getMetersPerPx = (z: number, lat: number) => {
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   },
   zoneFill: {
     position: 'absolute',
-    backgroundColor: 'rgba(255, 140, 0, 0.16)',
+    backgroundColor: 'rgba(254, 153, 0, 0.16)',
   },
   centerDot: {
     position: 'absolute',

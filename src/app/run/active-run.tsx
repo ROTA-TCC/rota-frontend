@@ -173,7 +173,7 @@ export default function ActiveRunScreen() {
     const runType = getRunTypeFromTrackingType(type);
     setDraft({
       run: { ...payload, type: runType },
-      sourceType: runType,
+      sourceType: type ?? 'RUN',
       createdAt: new Date().toISOString(),
     });
     router.replace('/run/activity-details');

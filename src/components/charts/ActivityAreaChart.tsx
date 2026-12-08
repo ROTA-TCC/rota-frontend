@@ -12,7 +12,6 @@ import Svg, {
   LinearGradient,
   Line,
   Path,
-  Rect,
   Stop,
   Text as SvgText,
 } from 'react-native-svg';

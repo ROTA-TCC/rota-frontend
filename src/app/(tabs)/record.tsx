@@ -1,16 +1,51 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { GoalProgressWidget } from '@/components/Record/GoalProgressWidget';
 import { SportCard } from '@/components/Record/SportCard';
 import { sportIcons } from '@/components/Record/icons';
 import { useRecordColors, type RecordPalette } from '@/constants/recordTheme';
+import {
+  RUN_TYPE_LABELS,
+  getRunTypeFromTrackingType,
+  isRunType,
+  type RunType,
+} from '@/constants/runTypes';
 import { useTheme } from '@/providers/ThemeProvider';
 import { getActivitiesSummary } from '@/services/api/activityService';
 import { RecordSkeleton } from '@/components/skeleton/RecordSkeleton';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
+
+interface RecordSport {
+  id: string;
+  title: string;
+  subtitle: string;
+  trackingType: string;
+}
+
+interface SportCardData {
+  id: string;
+  title: string;
+  subtitle: string;
+  trackingType: RunType;
+}
+
+/** Tipos de corrida e atividades a pé exibidos na tela inicial de gravação. */
+const SPORT_TYPE_ORDER: readonly RunType[] = [
+  'RUN',
+  'TRAIL_RUN',
+  'HALF_MARATHON',
+  'MARATHON',
+  'CROSS_COUNTRY',
+  'RACE_WALK',
+  'WALK',
+  'HIKING',
+];
+
+const FEATURED_SPORT_COUNT = 4;
+const EMPTY_SPORT_SUBTITLE = 'Sem atividades recentes';
 
 export default function RecordScreen() {
   const t = useT();
@@ -22,7 +57,8 @@ export default function RecordScreen() {
   const [loading, setLoading] = useState(true);
   const [goalProgress, setGoalProgress] = useState(0);
   const [goalRemaining, setGoalRemaining] = useState(0);
-  const [sports, setSports] = useState<any[]>([]);
+  const [sports, setSports] = useState<RecordSport[]>([]);
+  const [showAllSports, setShowAllSports] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -39,10 +75,15 @@ export default function RecordScreen() {
             const last = sport.last;
             const subtitle = last
               ? `Última: ${last.day ?? ''} • ${last.distanceLabel ?? ''}`.trim()
-              : 'Sem atividades recentes';
-            return { id: sport.id, title: sport.name, subtitle, icon: null };
+              : EMPTY_SPORT_SUBTITLE;
+            return {
+              id: String(sport.id ?? sport.type ?? sport.trackingType ?? 'sport'),
+              title: String(sport.name ?? sport.title ?? 'Corrida'),
+              subtitle,
+              trackingType: String(sport.trackingType ?? sport.type ?? 'RUN'),
+            };
           });
-          if (mapped.length) setSports(mapped);
+          setSports(mapped);
         }
       } catch {
         // ignore
@@ -55,12 +96,40 @@ export default function RecordScreen() {
     };
   }, []);
 
+  const sportCards = useMemo(() => {
+    const remoteSportsByType = new Map<RunType, RecordSport>();
+
+    for (const sport of sports) {
+      if (isRunType(sport.trackingType)) {
+        remoteSportsByType.set(sport.trackingType, sport);
+      } else if (sport.id === 'running') {
+        remoteSportsByType.set('RUN', sport);
+      }
+    }
+
+    return SPORT_TYPE_ORDER.map((trackingType): SportCardData => {
+      const remoteSport = remoteSportsByType.get(trackingType);
+      return {
+        id: remoteSport?.id ?? trackingType,
+        title: remoteSport?.title || RUN_TYPE_LABELS[trackingType],
+        subtitle: remoteSport?.subtitle || EMPTY_SPORT_SUBTITLE,
+        trackingType,
+      };
+    });
+  }, [sports]);
+
+  const visibleSports = showAllSports
+    ? sportCards
+    : sportCards.slice(0, FEATURED_SPORT_COUNT);
+  const hasMoreSports = sportCards.length > visibleSports.length;
+
   const handleStart = (trackingType: string) => {
-    router.push(`/run/active-run?type=${trackingType}`);
+    const type = getRunTypeFromTrackingType(trackingType);
+    router.push(`/run/active-run?type=${encodeURIComponent(type)}`);
   };
 
   const handleMoreSports = () => {
-    Alert.alert('Mais esportes', 'Novos esportes estarão disponíveis em breve.');
+    setShowAllSports(true);
   };
 
   return (
@@ -82,24 +151,26 @@ export default function RecordScreen() {
 
             <Text style={styles.sectionLabel}><T k="Atividades" /></Text>
 
-            {sports.map((sport: any) => (
-          <SportCard
-            key={sport.id}
-            title={sport.title}
-            subtitle={sport.subtitle}
-            icon={sportIcons.running}
-            onStart={() => handleStart(sport.trackingType ?? 'RUN')}
-          />
-        ))}
+            {visibleSports.map((sport) => (
+              <SportCard
+                key={sport.trackingType}
+                title={sport.title}
+                subtitle={sport.subtitle}
+                icon={sportIcons.running}
+                onStart={() => handleStart(sport.trackingType)}
+              />
+            ))}
 
-        <Pressable
-          style={({ pressed }) => [styles.moreButton, pressed && styles.moreButtonPressed]}
-          onPress={handleMoreSports}
-          accessibilityRole="button"
-          accessibilityLabel={t("Ver mais esportes")}
-        >
-          <Text style={styles.moreButtonText}><T k="Mais esportes" /></Text>
-        </Pressable>
+            {hasMoreSports ? (
+              <Pressable
+                style={({ pressed }) => [styles.moreButton, pressed && styles.moreButtonPressed]}
+                onPress={handleMoreSports}
+                accessibilityRole="button"
+                accessibilityLabel={t("Ver mais esportes")}
+              >
+                <Text style={styles.moreButtonText}><T k="Mais esportes" /></Text>
+              </Pressable>
+            ) : null}
           </>
         )}
       </ScrollView>

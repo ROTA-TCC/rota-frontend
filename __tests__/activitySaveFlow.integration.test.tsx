@@ -193,6 +193,7 @@ describe('fluxo de salvar atividade', () => {
 
     await waitFor(() => {
       expect(mockPost).toHaveBeenCalledWith('/runs', {
+        type: 'RUN',
         start_time: run.startTime,
         end_time: run.endTime,
         duration_seconds: run.durationSeconds,

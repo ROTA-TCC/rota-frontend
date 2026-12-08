@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface SettingsPalette {
   screen: string;
@@ -27,9 +28,9 @@ export const SettingsLightColors: SettingsPalette = {
   icon: '#48484A',
   chevron: '#C7C7CC',
   backButton: '#F2F2F7',
-  accent: '#A3D900',
-  accentText: '#000000',
-  toggleActive: '#34C759',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
+  toggleActive: BrandColors.orange,
   toggleInactive: '#E5E5EA',
   toggleHandle: '#FFFFFF',
   logout: '#FF3B30',
@@ -45,9 +46,9 @@ export const SettingsDarkColors: SettingsPalette = {
   icon: '#D4D4D8',
   chevron: '#52525B',
   backButton: '#1F1F23',
-  accent: '#D2FF1F',
-  accentText: '#000000',
-  toggleActive: '#34C759',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
+  toggleActive: BrandColors.orange,
   toggleInactive: '#3F3F46',
   toggleHandle: '#FFFFFF',
   logout: '#FF453A',

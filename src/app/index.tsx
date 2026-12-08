@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ff9a00',
+    backgroundColor: '#FE9900',
   },
   logo: {
     width: 200,

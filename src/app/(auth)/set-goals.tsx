@@ -14,7 +14,7 @@ import { GoalArcPicker, GoalLevel } from '@/components/GoalArcPicker';
 import { useProfileSetup } from '@/providers/ProfileSetupProvider';
 import { T } from '@/i18n/T';
 
-const ORANGE = '#FF8C00';
+const ORANGE = '#FE9900';
 
 interface LevelData {
   id: GoalLevel;

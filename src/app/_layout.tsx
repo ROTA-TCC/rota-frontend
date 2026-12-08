@@ -17,6 +17,8 @@ import { ThemeProvider, useTheme } from '@/providers/ThemeProvider';
 import { I18nProvider } from '@/providers/I18nProvider';
 import { applyScreenOrientation } from '@/services/applyScreenOrientation';
 import { readScreenOrientationMode } from '@/services/screenOrientationSetting';
+import { getSetting } from '@/services/api/settingsService';
+import { applyCookiesAndTrackingPreference, PRIVACY_SETTING_KEYS } from '@/services/privacySettings';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -50,6 +52,10 @@ const PROTECTED_ROOTS = new Set([
   'athlete-profile',
   'idioma',
   'perguntas-frequentes',
+  'politica-de-privacidade',
+  'politica-de-privacidade-completa',
+  'relatorio-de-privacidade-da-conta',
+  'solicitar-exclusao-de-dados',
 ]);
 
 function ScreenOrientationApplier() {
@@ -58,6 +64,23 @@ function ScreenOrientationApplier() {
     readScreenOrientationMode()
       .then((mode) => { if (active) return applyScreenOrientation(mode); })
       .catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return null;
+}
+
+function PrivacyPreferenceApplier() {
+  useEffect(() => {
+    let active = true;
+
+    getSetting(PRIVACY_SETTING_KEYS.cookies)
+      .then((remote) => {
+        if (active && remote.found && typeof remote.value === 'boolean') {
+          applyCookiesAndTrackingPreference(remote.value);
+        }
+      })
+      .catch(() => {});
+
     return () => { active = false; };
   }, []);
   return null;
@@ -99,6 +122,7 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthGate />
       <ScreenOrientationApplier />
+      <PrivacyPreferenceApplier />
       <Stack
         screenOptions={{
           animation: 'slide_from_right',
@@ -130,6 +154,9 @@ function RootNavigator({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="idioma" options={{ headerShown: false }} />
         <Stack.Screen name="salvos" options={{ headerShown: false }} />
         <Stack.Screen name="politica-de-privacidade" options={{ headerShown: false }} />
+        <Stack.Screen name="politica-de-privacidade-completa" options={{ headerShown: false }} />
+        <Stack.Screen name="relatorio-de-privacidade-da-conta" options={{ headerShown: false }} />
+        <Stack.Screen name="solicitar-exclusao-de-dados" options={{ headerShown: false }} />
         <Stack.Screen name="termos" options={{ headerShown: false }} />
         <Stack.Screen name="perguntas-frequentes" options={{ headerShown: false }} />
         <Stack.Screen name="add-shoe" options={{ headerShown: false }} />

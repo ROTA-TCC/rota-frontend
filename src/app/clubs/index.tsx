@@ -446,7 +446,7 @@ const createStyles = (colors: LeaderboardsPalette) =>
     modalCancelText: { color: '#666' },
     modalSubmit: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, backgroundColor: colors.accent },
     modalSubmitDisabled: { opacity: 0.6 },
-    modalSubmitText: { color: '#fff', fontWeight: '600' },
+    modalSubmitText: { color: colors.accentText, fontWeight: '600' },
     header: {
       flexDirection: 'row',
       alignItems: 'center',

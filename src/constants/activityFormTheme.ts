@@ -1,4 +1,5 @@
 import { useTheme } from '@/providers/ThemeProvider';
+import { BrandColors } from './palette';
 
 export interface ActivityFormPalette {
   background: string;
@@ -28,16 +29,16 @@ export const ActivityFormDarkColors: ActivityFormPalette = {
   textPrimary: '#FFFFFF',
   textSecondary: '#8E8E93',
   textMuted: '#52525B',
-  accent: '#D2FF1F',
-  accentText: '#000000',
-  accentSoft: 'rgba(210, 255, 31, 0.12)',
-  accentBorder: 'rgba(210, 255, 31, 0.35)',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
+  accentSoft: 'rgba(254, 153, 0, 0.12)',
+  accentBorder: 'rgba(254, 153, 0, 0.35)',
   danger: '#FF453A',
   dangerSoft: 'rgba(255, 69, 58, 0.12)',
   overlay: 'rgba(0, 0, 0, 0.72)',
   mapOverlay: 'rgba(0, 0, 0, 0.58)',
   shadow: '#000000',
-  chartInactive: 'rgba(210, 255, 31, 0.16)',
+  chartInactive: 'rgba(254, 153, 0, 0.16)',
 };
 
 export const ActivityFormLightColors: ActivityFormPalette = {
@@ -48,16 +49,16 @@ export const ActivityFormLightColors: ActivityFormPalette = {
   textPrimary: '#111113',
   textSecondary: '#6B7280',
   textMuted: '#9CA3AF',
-  accent: '#A3D900',
-  accentText: '#000000',
-  accentSoft: 'rgba(163, 217, 0, 0.16)',
-  accentBorder: 'rgba(163, 217, 0, 0.4)',
+  accent: BrandColors.orange,
+  accentText: BrandColors.accentText,
+  accentSoft: 'rgba(254, 153, 0, 0.16)',
+  accentBorder: 'rgba(254, 153, 0, 0.4)',
   danger: '#E53935',
   dangerSoft: 'rgba(229, 57, 53, 0.1)',
   overlay: 'rgba(0, 0, 0, 0.5)',
   mapOverlay: 'rgba(0, 0, 0, 0.5)',
   shadow: '#000000',
-  chartInactive: 'rgba(163, 217, 0, 0.2)',
+  chartInactive: 'rgba(254, 153, 0, 0.2)',
 };
 
 export const useActivityFormColors = (): ActivityFormPalette => {

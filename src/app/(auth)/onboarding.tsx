@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   },
   heroImage: {
     flex: 0.65,
-    backgroundColor: '#ff9a00',
+    backgroundColor: '#FE9900',
     overflow: 'hidden',
   },
   whiteCard: {
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   btnLogin: {
     borderWidth: 2,
-    borderColor: '#FF743D',
+    borderColor: '#FE9900',
     backgroundColor: 'transparent',
     height: 60,
     borderRadius: 31,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   btnText: {
-    color: '#FF743D',
+    color: '#FE9900',
     fontSize: 16,
     fontWeight: '700',
   },
