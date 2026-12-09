@@ -57,6 +57,7 @@ export default function RecordScreen() {
   const [loading, setLoading] = useState(true);
   const [goalProgress, setGoalProgress] = useState(0);
   const [goalRemaining, setGoalRemaining] = useState(0);
+  const [goalAvailable, setGoalAvailable] = useState(false);
   const [sports, setSports] = useState<RecordSport[]>([]);
   const [showAllSports, setShowAllSports] = useState(false);
 
@@ -65,10 +66,17 @@ export default function RecordScreen() {
     (async () => {
       try {
         const summary = await getActivitiesSummary();
-        if (!active || !summary) return;
+        if (!active) return;
+        if (!summary) {
+          setGoalAvailable(false);
+          return;
+        }
         if (summary.goal) {
           setGoalProgress(summary.goal.progressPercent ?? 0);
           setGoalRemaining(summary.goal.remainingWorkouts ?? 0);
+          setGoalAvailable(true);
+        } else {
+          setGoalAvailable(false);
         }
         if (Array.isArray(summary.sports)) {
           const mapped = summary.sports.map((sport: any) => {
@@ -86,7 +94,7 @@ export default function RecordScreen() {
           setSports(mapped);
         }
       } catch {
-        // ignore
+        if (active) setGoalAvailable(false);
       } finally {
         if (active) setLoading(false);
       }
@@ -147,7 +155,11 @@ export default function RecordScreen() {
       >
         {loading ? <RecordSkeleton /> : (
           <>
-            <GoalProgressWidget progress={goalProgress} remaining={goalRemaining} />
+            <GoalProgressWidget
+              progress={goalProgress}
+              remaining={goalRemaining}
+              available={goalAvailable}
+            />
 
             <Text style={styles.sectionLabel}><T k="Atividades" /></Text>
 

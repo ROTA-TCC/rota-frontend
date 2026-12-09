@@ -43,6 +43,7 @@ import { useTheme } from '@/providers/ThemeProvider';
 import type { PlaceSuggestion } from '@/types/poi';
 import { formatRouteDistance } from '@/utils/routeDrawing';
 import { poiCategoryLabel } from '@/utils/poi';
+import { getSaoPauloStreetPlaceholder } from '@/utils/saoPauloImages';
 import {
   ALL_FILTER_OPTION,
   EMPTY_ROUTE_FILTER_SELECTION,
@@ -302,8 +303,8 @@ export default function MapaScreen() {
         points: generated?.points,
         snapped: generated?.snapped,
         provider: generated?.provider,
-        imageUrl: poi.imageUrl ?? undefined,
-        imageSource: poi.imageSource ?? null,
+        imageUrl: generated?.imageUrl ?? getSaoPauloStreetPlaceholder(poi.id),
+        imageSource: generated?.imageSource ?? 'rota-ia',
         locationLabel: `${poiCategoryLabel(poi.category)} · ${formatRouteDistance(poi.distanceM)}`,
         badge: generated ? 'ROTA CRIADA' : 'SUGERIDA',
         specialTag: generated
@@ -326,6 +327,8 @@ export default function MapaScreen() {
         provider: reviewRoute.provider,
         source: reviewRoute.provider,
         profile: reviewRoute.profile,
+        imageUrl: reviewRoute.imageUrl ?? getSaoPauloStreetPlaceholder('review'),
+        imageSource: reviewRoute.imageSource ?? 'rota-ia',
         badge: 'CRIADA',
         specialTag: 'Rota em edição',
       });

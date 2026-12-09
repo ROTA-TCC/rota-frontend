@@ -25,7 +25,7 @@
       "package": "com.anonymous.rotafrontend"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/brand/favicon.png"
     },
     "plugins": [

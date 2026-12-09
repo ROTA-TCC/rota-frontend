@@ -2,7 +2,7 @@ import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import * as Location from 'expo-location';
 import { calculateDistance, calculatePace, formatTime } from '../utils/runUtils';
 import { optimizeRoute } from '../utils/routeOptimizer';
-import { Trackpoint, RunPayload } from '../types/run';
+import { Trackpoint, RunPayload, type RunLap } from '../types/run';
 import { useSmartwatch } from '@/providers/SmartwatchProvider';
 import { calculateSmartwatchSummary } from '@/services/smartwatch/smartwatchMetrics';
 import { getSetting } from '@/services/api/settingsService';
@@ -65,6 +65,7 @@ export const useRunTracker = () => {
   const [distance, setDistance] = useState(0);
   const [elevationGain, setElevationGain] = useState(0);
   const [trackpoints, setTrackpoints] = useState<Trackpoint[]>([]);
+  const [laps, setLaps] = useState<RunLap[]>([]);
   const [currentLocation, setCurrentLocation] = useState<[number, number] | null>(null);
   const [currentSpeedMps, setCurrentSpeedMps] = useState(0);
 
@@ -82,6 +83,8 @@ export const useRunTracker = () => {
   const totalDistanceRef = useRef<number>(0);
   const totalElevationRef = useRef<number>(0);
   const lastAltitudeRef = useRef<number | null>(null);
+  const durationRef = useRef(0);
+  const lapsRef = useRef<RunLap[]>([]);
 
   // Pausa
   const isRecordingRef = useRef(false);
@@ -156,7 +159,18 @@ export const useRunTracker = () => {
     setCurrentLocation([lat, lng]);
     lastLocationRef.current = { latitude: lat, longitude: lng };
 
-    if (!startTimeRef.current) startTimeRef.current = new Date().toISOString();
+    // Novo registro: não mistura distância, tempo, trilha ou voltas anteriores.
+    durationRef.current = 0;
+    totalDistanceRef.current = 0;
+    totalElevationRef.current = 0;
+    lastAltitudeRef.current = initialLoc.coords.altitude ?? null;
+    lapsRef.current = [];
+    setDuration(0);
+    setDistance(0);
+    setElevationGain(0);
+    setTrackpoints([]);
+    setLaps([]);
+    startTimeRef.current = new Date().toISOString();
 
     // reset pausa
     manualPausedRef.current = false;
@@ -175,7 +189,8 @@ export const useRunTracker = () => {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
       if (!manualPausedRef.current && !autoPausedRef.current && isRecordingRef.current) {
-        setDuration((prev) => prev + 1);
+        durationRef.current += 1;
+        setDuration(durationRef.current);
       }
     }, 1000);
 
@@ -193,7 +208,10 @@ export const useRunTracker = () => {
         setCurrentLocation([latitude, longitude]);
         if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) setCurrentSpeedMps(speed);
 
-        const moving = typeof speed === 'number' ? speed >= AUTO_PAUSE_SPEED_THRESHOLD_MPS : true;
+        // Alguns dispositivos informam velocidade indisponível como -1 ou null.
+        // Nesses casos, não consideramos a pessoa parada para evitar pausa falsa.
+        const speedIsValid = typeof speed === 'number' && Number.isFinite(speed) && speed >= 0;
+        const moving = speedIsValid ? speed >= AUTO_PAUSE_SPEED_THRESHOLD_MPS : true;
         const now = Date.now();
 
         // Pausa automática
@@ -302,19 +320,54 @@ export const useRunTracker = () => {
     autoPausedRef.current = false;
     stoppedSinceRef.current = null;
     movingSinceRef.current = null;
-    // Evita contar o pulo entre a pausa e a retomada.
-    // (lastLocationRef será atualizada no próximo ponto recebido)
+    // Não conta deslocamento ocorrido durante a pausa. O próximo ponto
+    // válido será usado como nova referência para calcular a distância.
+    lastLocationRef.current = null;
     applyPaused();
     void haptic('success');
     void playAppSound('resume');
   }, [applyPaused]);
 
-  const finishRecording = (): RunPayload | null => {
-    pauseRecording();
+  /** Registra uma volta manual no tempo e na distância atuais. */
+  const recordLap = () => {
+    if (!isRecordingRef.current) return;
+
+    const elapsedSeconds = durationRef.current;
+    const totalDistanceMeters = totalDistanceRef.current;
+    const currentLaps = lapsRef.current;
+    const previous = currentLaps[currentLaps.length - 1];
+    const previousElapsedSeconds = previous?.elapsedSeconds ?? 0;
+    const previousDistanceMeters = previous?.totalDistanceMeters ?? 0;
+    const durationSeconds = Math.max(0, elapsedSeconds - previousElapsedSeconds);
+    const splitDistanceMeters = Math.max(0, totalDistanceMeters - previousDistanceMeters);
+    const paceSecondsPerKm =
+      splitDistanceMeters > 0 ? durationSeconds / (splitDistanceMeters / 1000) : null;
+
+    const lap: RunLap = {
+      index: currentLaps.length + 1,
+      elapsedSeconds,
+      durationSeconds,
+      splitDistanceMeters,
+      totalDistanceMeters,
+      paceSecondsPerKm,
+      recordedAt: new Date().toISOString(),
+    };
+
+    const nextLaps = [...currentLaps, lap];
+    lapsRef.current = nextLaps;
+    setLaps(nextLaps);
+  };
+
+  const finishRecording = (emitFeedback = true): RunPayload | null => {
+    // Encerra sem disparar também o som/haptic de pausa. O evento próprio de
+    // conclusão fornece o feedback final quando solicitado.
     setIsRecording(false);
     isRecordingRef.current = false;
     manualPausedRef.current = false;
     autoPausedRef.current = false;
+    stoppedSinceRef.current = null;
+    movingSinceRef.current = null;
+    applyPaused();
 
     if (timerRef.current) clearInterval(timerRef.current);
     if (locationSubRef.current) {
@@ -343,18 +396,21 @@ export const useRunTracker = () => {
     const payload: RunPayload = {
       startTime: startTimeRef.current,
       endTime: new Date().toISOString(),
-      durationSeconds: duration,
+      durationSeconds: durationRef.current,
       distanceMeters: Math.round(totalDistanceRef.current),
       calories,
       trackpoints: optimizedTrackpoints,
       elevationGain: Math.round(totalElevationRef.current),
+      laps: [...lapsRef.current],
     };
 
     if (summary.averageHeartRateBpm != null) payload.averageHeartRate = summary.averageHeartRateBpm;
     if (summary.averageCadenceRpm != null) payload.averageCadence = summary.averageCadenceRpm;
 
-    void haptic('success');
-    void playAppSound('finish');
+    if (emitFeedback) {
+      void haptic('success');
+      void playAppSound('finish');
+    }
 
     return payload;
   };
@@ -384,9 +440,11 @@ export const useRunTracker = () => {
     currentSpeedMps,
     route,
     liveSegments,
+    laps,
     startRecording,
     pauseRecording,
     resumeRecording,
+    recordLap,
     finishRecording,
   };
 };

@@ -17,7 +17,6 @@ import {
 } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
-import * as Crypto from 'expo-crypto';
 
 import FacebookIcon from '@/components/social-icons/FacebookIcon';
 import GoogleColorIcon from '@/components/social-icons/GoogleColorIcon';
@@ -26,6 +25,7 @@ import { useAuthTheme, type AuthTheme } from '@/constants/authTheme';
 import { useAuth, type SocialAuthResult } from '@/providers/AuthProvider';
 import { useFeedback } from '@/providers/FeedbackProvider';
 import { ApiError } from '@/services/api/interceptors';
+import { randomUUID } from '@/utils/randomUUID';
 
 import { AuthDivider } from './AuthDivider';
 
@@ -165,7 +165,7 @@ function GoogleSocialButton({
   const handledResponse = useRef<AuthSessionResult | null>(null);
   const isWeb = Platform.OS === 'web';
   const nonce = useMemo(
-    () => (isWeb ? Crypto.randomUUID() : undefined),
+    () => (isWeb ? randomUUID() : undefined),
     [isWeb]
   );
 

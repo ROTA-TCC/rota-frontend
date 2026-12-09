@@ -11,7 +11,17 @@ import Animated, {
 
 import { useAuth } from '@/providers/AuthProvider';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const getWindowSize = () => {
+  try {
+    return Dimensions.get('window');
+  } catch {
+    return { width: 390, height: 844 };
+  }
+};
+
+const initialDimensions = getWindowSize();
+const SCREEN_WIDTH = initialDimensions.width;
+const SCREEN_HEIGHT = initialDimensions.height;
 
 export default function SplashScreen() {
   const { status } = useAuth();

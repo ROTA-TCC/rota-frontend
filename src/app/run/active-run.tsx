@@ -38,6 +38,7 @@ export default function ActiveRunScreen() {
   const [isLayersVisible, setIsLayersVisible] = useState(false);
   const [isControlsVisible, setIsControlsVisible] = useState(false);
   const [isSmartwatchVisible, setIsSmartwatchVisible] = useState(false);
+  const [navigationEnabled, setNavigationEnabled] = useState(false);
   const [recenterKey, setRecenterKey] = useState(0);
   const smartwatch = useSmartwatch();
   const { setDraft } = useActivityDraft();
@@ -68,6 +69,8 @@ export default function ActiveRunScreen() {
     distanceMeters,
     currentSpeedMps,
     liveSegments,
+    laps,
+    recordLap,
   } = useRunTracker();
 
   // Configurações aplicadas ao vivo
@@ -134,9 +137,18 @@ export default function ActiveRunScreen() {
     return () => { active = false; };
   }, []);
 
+  // Navegação: acompanha a localização, realça a rota e aproxima o mapa.
+  useEffect(() => {
+    if (navigationEnabled) setRecenterKey((key) => key + 1);
+  }, [navigationEnabled]);
+
   // Ativa bloqueio contra toques quando configurado e gravando
   useEffect(() => {
-    if (touchLock && isRecording) setTouchLocked(true);
+    if (touchLock && isRecording) {
+      setTouchLocked(true);
+      void haptic('warning');
+      void playAppSound('lock');
+    }
   }, [touchLock, isRecording]);
 
   // Manter tela acesa
@@ -166,7 +178,7 @@ export default function ActiveRunScreen() {
   }, [isPaused, pauseRecording, resumeRecording]);
 
   const handleFinish = () => {
-    const payload = finishRecording();
+    const payload = finishRecording(false);
 
     if (
       !payload ||
@@ -181,6 +193,9 @@ export default function ActiveRunScreen() {
       return;
     }
 
+    void haptic('success');
+    void playAppSound('finish');
+
     const runType = getRunTypeFromTrackingType(type);
     setDraft({
       run: { ...payload, type: runType },
@@ -191,12 +206,12 @@ export default function ActiveRunScreen() {
   };
 
   const handleBack = () => {
-    finishRecording();
+    finishRecording(false);
     router.back();
   };
 
   const handleDiscard = () => {
-    finishRecording();
+    finishRecording(false);
     router.back();
   };
 
@@ -246,14 +261,14 @@ export default function ActiveRunScreen() {
         <>
           <GoogleMap
             center={currentLocation ?? DEFAULT_CENTER}
-            zoom={17}
+            zoom={navigationEnabled ? 18 : 17}
             route={route}
             showMarker={!!currentLocation}
             style={styles.map}
             useGlobalMapSettings
             recenterKey={recenterKey}
             plannedRoute={plannedForMap}
-            plannedRouteVariant="reference"
+            plannedRouteVariant={navigationEnabled ? 'active' : 'reference'}
             showPlannedEndpoints={false}
             showRouteEndpoints={!hideStartEndMap}
             drawingEnabled={isDrawing}
@@ -308,6 +323,10 @@ export default function ActiveRunScreen() {
                 setIsSmartwatchVisible(true);
               }}
               liveSegments={liveSegments}
+              currentLocation={currentLocation}
+              laps={laps}
+              onRecordLap={recordLap}
+              onNavigationEnabledChange={setNavigationEnabled}
             />
           ) : null}
         </>

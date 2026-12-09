@@ -16,7 +16,10 @@ import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
 import { T } from '@/i18n/T';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const getWindowHeight = () => {
+  try { return Dimensions.get('window').height; } catch { return 844; }
+};
+const SCREEN_HEIGHT = getWindowHeight();
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.42;
 const ITEM_HEIGHT = 48;
 const PICKER_HEIGHT = 200;

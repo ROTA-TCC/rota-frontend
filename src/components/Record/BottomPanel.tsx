@@ -15,6 +15,7 @@ import { ActivityControlsContent } from './ActivityControlsContent';
 import { T } from '@/i18n/T';
 import { useT } from '@/providers/I18nProvider';
 import type { LiveSegment } from '@/utils/liveSegments';
+import type { RunLap } from '@/types/run';
 
 const EXPANDED_HEIGHT = 470;
 
@@ -40,6 +41,14 @@ type BottomPanelProps = {
   onOpenSmartwatch?: () => void;
   /** Live Segments (splits por km) da corrida em andamento. */
   liveSegments?: LiveSegment[];
+  /** Localização atual [latitude, longitude]. */
+  currentLocation?: [number, number] | null;
+  /** Voltas registradas manualmente. */
+  laps?: RunLap[];
+  /** Registra uma volta. */
+  onRecordLap?: () => void;
+  /** Sincroniza o modo de navegação. */
+  onNavigationEnabledChange?: (enabled: boolean) => void;
 };
 
 export default function BottomPanel({
@@ -56,6 +65,10 @@ export default function BottomPanel({
   onOpenSettings,
   onOpenSmartwatch,
   liveSegments,
+  currentLocation,
+  laps,
+  onRecordLap,
+  onNavigationEnabledChange,
 }: BottomPanelProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -234,6 +247,10 @@ export default function BottomPanel({
             onOpenSettings={onOpenSettings}
             onOpenSmartwatch={onOpenSmartwatch}
             liveSegments={liveSegments}
+            currentLocation={currentLocation}
+            laps={laps}
+            onRecordLap={onRecordLap}
+            onNavigationEnabledChange={onNavigationEnabledChange}
           />
         </Animated.View>
       </Animated.View>

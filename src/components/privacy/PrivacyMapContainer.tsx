@@ -13,7 +13,10 @@ import { GoogleMap } from '../map/GoogleMap';
 import { InteractiveZoneCircle } from './InteractiveZoneCircle';
 import { MapControls } from './MapControls';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const getWindowWidth = () => {
+  try { return Dimensions.get('window').width; } catch { return 390; }
+};
+const SCREEN_WIDTH = getWindowWidth();
 const CARD_SIZE = SCREEN_WIDTH - 48;
 
 interface PrivacyMapContainerProps {

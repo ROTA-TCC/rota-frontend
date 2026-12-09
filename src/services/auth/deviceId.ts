@@ -1,6 +1,6 @@
-import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
+import { randomUUID } from '@/utils/randomUUID';
 import { devLog, devWarn } from '@/utils/devLog';
 
 const DEVICE_ID_KEY = 'auth.deviceId';
@@ -9,11 +9,7 @@ let cachedDeviceId: string | null = null;
 let pendingDeviceId: Promise<string> | null = null;
 
 const createDeviceId = () => {
-  try {
-    return Crypto.randomUUID();
-  } catch {
-    return `android-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-  }
+  return randomUUID();
 };
 
 const loadDeviceId = async () => {

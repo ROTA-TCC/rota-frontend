@@ -14,7 +14,10 @@ type ConfettiProps = {
   colors ? : string[];
 };
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const getWindowWidth = () => {
+  try { return Dimensions.get('window').width; } catch { return 390; }
+};
+const SCREEN_WIDTH = getWindowWidth();
 
 export const Confetti = forwardRef < ConfettiRef,
   ConfettiProps > ((props, ref) => {

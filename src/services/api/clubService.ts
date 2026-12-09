@@ -2,14 +2,59 @@ import api from './client';
 
 const unwrap = (body: any) => body?.data ?? body ?? {};
 
-export const listClubs = async (limit = 20, offset = 0) => {
-  const response = await api.get('/clubs', { params: { limit, offset } });
-  return unwrap(response.data);
+const asRecord = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+
+const toMemberCount = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const count = Number(value);
+  if (!Number.isFinite(count) || count < 0) return null;
+  return Math.trunc(count);
+};
+
+const readListedMemberCount = (club: Record<string, unknown>): number | null =>
+  toMemberCount(club.members) ?? toMemberCount(club.memberCount) ?? toMemberCount(club.totalMembers);
+
+const readDetailedMemberCount = (club: unknown): number | null => {
+  const value = asRecord(club);
+  const stats = asRecord(value.stats);
+  return (
+    toMemberCount(stats.members) ??
+    toMemberCount(value.members) ??
+    toMemberCount(value.memberCount) ??
+    toMemberCount(value.totalMembers)
+  );
 };
 
 export const getClub = async (clubId: string) => {
   const response = await api.get(`/clubs/${clubId}`);
   return unwrap(response.data);
+};
+
+async function withRealMembers(club: unknown): Promise<unknown> {
+  const value = asRecord(club);
+  const id = typeof value.id === 'string' ? value.id.trim() : '';
+  const listedMembers = readListedMemberCount(value);
+
+  if (!id) return club;
+  if (listedMembers !== null && listedMembers > 0) return { ...value, members: listedMembers };
+
+  try {
+    const detail = await getClub(id);
+    const realMembers = readDetailedMemberCount(detail);
+    if (realMembers !== null) return { ...value, members: realMembers };
+  } catch {
+    // Preserve the listed member count when club details are unavailable.
+  }
+
+  return listedMembers === null ? club : { ...value, members: listedMembers };
+}
+
+export const listClubs = async (limit = 20, offset = 0) => {
+  const response = await api.get('/clubs', { params: { limit, offset } });
+  const clubs = unwrap(response.data);
+  if (!Array.isArray(clubs)) return clubs;
+  return Promise.all(clubs.map((club) => withRealMembers(club)));
 };
 
 export const createClub = async (data: any) => {
